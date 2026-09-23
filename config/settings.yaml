@@ -1,0 +1,41 @@
+facility:
+  name: "College Festival Ground"
+  type: "Event Ground"
+  total_guards: 20
+
+video:
+  processing_fps: 10
+  confidence_threshold: 0.40
+  default_source: "demo"
+
+risk:
+  safe_threshold: 25
+  warning_threshold: 50
+  high_risk_threshold: 75
+  critical_threshold: 100
+
+weights:
+  density: 0.30
+  density_change: 0.20
+  movement: 0.20
+  counterflow: 0.20
+  audio: 0.10
+
+thresholds:
+  density_safe: 0.50
+  density_warning: 0.70
+  density_high: 0.90
+  counterflow_ratio: 0.25
+  abnormal_movement_speed: 15.0
+  audio_spike_threshold: 0.35
+
+recovery:
+  threshold: 25
+  verification_seconds: 30
+
+guard:
+  minimum_per_zone: 1
+  priority_weight: 1.5
+
+demo:
+  default_speed: 1.0

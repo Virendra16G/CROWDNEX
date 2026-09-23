@@ -1,0 +1,22 @@
+{
+  "summary": {
+    "session_id": "LIVE-20260923-003",
+    "source": "DEMO_SYNTHETIC",
+    "source_type": "DEMO",
+    "start_time": "2026-09-23T11:37:09.717178",
+    "end_time": "2026-09-23T11:38:07.408545",
+    "duration_str": "0m 57s",
+    "duration_seconds": 57,
+    "current_people": 0,
+    "peak_people": 0,
+    "average_people": 0.0,
+    "unique_people": 0,
+    "min_people": 0,
+    "peak_risk": 0.0,
+    "critical_events": 0,
+    "total_alerts": 0,
+    "counterflow_events": 0,
+    "abnormal_events": 0
+  },
+  "timeline": []
+}

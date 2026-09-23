@@ -1,0 +1,3 @@
+"""
+CrowdNex Detection Package
+"""
