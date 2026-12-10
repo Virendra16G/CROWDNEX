@@ -1,4 +1,5 @@
 import os
+import copy
 import time
 import math
 import cv2
@@ -7,6 +8,7 @@ import numpy as np
 from typing import Dict, Any, List, Optional, Tuple, Callable
 from datetime import datetime
 
+from core.audio_utils import extract_video_audio_timeline
 from backend.detection.yolo_detector import YOLOPersonDetector
 from backend.tracking.tracker import RealtimeTracker
 from backend.zones.zone_discoverer import ZoneDiscoverer
@@ -15,6 +17,7 @@ from backend.analytics.density import compute_zone_density_metrics, compute_dens
 from backend.analytics.movement import compute_movement_vectors
 from backend.analytics.counterflow import compute_zone_counterflow
 from backend.analytics.abnormal import detect_realtime_abnormal_movement
+from backend.analytics.heatmap import build_heatmap_payload
 from backend.risk.risk_engine import RealtimeRiskEngine
 from backend.guards.guard_allocator import RealtimeGuardAllocator
 from src.utils.logger import logger
@@ -31,10 +34,14 @@ class VideoAnalyzer:
     - Strictly allocates security guards within the Admin's configured budget.
     """
 
-    def __init__(self, detector: Optional[YOLOPersonDetector] = None):
+    def __init__(
+        self,
+        detector: Optional[YOLOPersonDetector] = None,
+        guard_allocator: Optional[RealtimeGuardAllocator] = None,
+    ):
         self.detector = detector or YOLOPersonDetector(model_name="yolov8n.pt", confidence=0.35)
         self.risk_engine = RealtimeRiskEngine()
-        self.guard_allocator = RealtimeGuardAllocator()
+        self.guard_allocator = guard_allocator or RealtimeGuardAllocator()
         self.zone_discoverer = ZoneDiscoverer(detector=self.detector)
 
     @staticmethod
@@ -130,7 +137,7 @@ class VideoAnalyzer:
             sample_indices = np.linspace(0, max(0, total_frames - 2), min(total_frames, max(10, max_samples)), dtype=int)
         total_samples = len(sample_indices)
 
-        tracker = RealtimeTracker(max_disappeared=20, max_distance=95.0, iou_threshold=0.20)
+        tracker = RealtimeTracker(max_disappeared=20, max_distance=95.0, iou_threshold=0.20, ref_dt=1.0 / 10.0)
         
         simultaneous_people_counts: List[int] = []
         unique_track_ids = set()
@@ -166,17 +173,18 @@ class VideoAnalyzer:
             
             # ByteTrack Tracking Update
             tracks = tracker.update(detections, timestamp=time_sec)
-            p_count = len(tracks)
+            tracks_snapshot = [copy.deepcopy(t) for t in tracks]
+            p_count = len(tracks_snapshot)
             simultaneous_people_counts.append(p_count)
 
-            for t in tracks:
+            for t in tracks_snapshot:
                 unique_track_ids.add(t.track_id)
                 all_centers.append([t.current_position[0], t.current_position[1]])
 
             if p_count >= max_people_in_single_frame:
                 max_people_in_single_frame = p_count
                 best_frame_img = frame.copy()
-                best_frame_tracks = [t for t in tracks]
+                best_frame_tracks = tracks_snapshot
                 best_frame_time_str = time_str
 
             if step_idx in keyframe_step_indices:
@@ -185,7 +193,7 @@ class VideoAnalyzer:
                     "time_sec": time_sec,
                     "time_str": time_str,
                     "frame": frame.copy(),
-                    "tracks": [t for t in tracks],
+                    "tracks": tracks_snapshot,
                     "people_count": p_count
                 })
 
@@ -193,7 +201,7 @@ class VideoAnalyzer:
                 "frame_idx": int(f_idx),
                 "time_sec": time_sec,
                 "time_str": time_str,
-                "tracks": tracks,
+                "tracks": tracks_snapshot,
                 "people_count": p_count
             })
 
@@ -222,7 +230,8 @@ class VideoAnalyzer:
                 centers=all_centers,
                 frame_w=width,
                 frame_h=height,
-                total_people=peak_people or len(all_centers) // max(1, total_samples)
+                total_people=peak_people or len(all_centers) // max(1, total_samples),
+                num_samples=max(1, len(frame_records)),
             )
 
         # Instantiate FacilityZone objects
@@ -264,21 +273,35 @@ class VideoAnalyzer:
         emit_progress(60, total_samples, total_samples, "DENSITY ANALYSIS", "Evaluating sector densities across time...")
 
         zone_people_series: Dict[str, List[int]] = {z.id: [] for z in facility_zones}
+        zone_count_histories: Dict[str, List[Tuple[float, int]]] = {z.id: [] for z in facility_zones}
         zone_util_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
+        zone_density_score_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
+        zone_density_change_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
         zone_speed_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
+        zone_mov_score_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
         zone_counterflow_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
+        zone_counterflow_ratio_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
         zone_abnormal_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
         zone_risk_series: Dict[str, List[float]] = {z.id: [] for z in facility_zones}
+        zone_last_reason: Dict[str, str] = {z.id: "Zone telemetry operating within normal safety limits." for z in facility_zones}
+
+        sample_timestamps = [rec["time_sec"] for rec in frame_records]
+        audio_timeline = extract_video_audio_timeline(video_path, sample_timestamps)
+        audio_available = bool(audio_timeline.get("audio_available", False))
+        audio_scores_by_step = audio_timeline.get("audio_scores", [])
+        audio_spikes_by_step = audio_timeline.get("spike_flags", [])
 
         risk_timeline: List[Dict[str, Any]] = []
         raw_events: List[Dict[str, Any]] = []
 
         emit_progress(75, total_samples, total_samples, "MOVEMENT ANALYSIS", "Tracking speed and counter-flow vectors...")
 
-        for rec in frame_records:
+        for rec_idx, rec in enumerate(frame_records):
             t_sec = rec["time_sec"]
             t_str = rec["time_str"]
             tracks = rec["tracks"]
+            aud_score = audio_scores_by_step[rec_idx] if rec_idx < len(audio_scores_by_step) else None
+            aud_spike = audio_spikes_by_step[rec_idx] if rec_idx < len(audio_spikes_by_step) else False
 
             # Zone assignment
             z_tracks_map: Dict[str, List] = {z.id: [] for z in facility_zones}
@@ -295,31 +318,44 @@ class VideoAnalyzer:
                 z_cnt = len(z_trks)
                 zone_people_series[fz.id].append(z_cnt)
 
+                hist = zone_count_histories[fz.id]
+                hist.append((t_sec, z_cnt))
+                zone_count_histories[fz.id] = [h for h in hist if t_sec - h[0] <= 10.0]
+
                 den_metrics = compute_zone_density_metrics(z_cnt, fz.capacity, fz.area)
                 zone_util_series[fz.id].append(den_metrics["utilization_pct"])
+                zone_density_score_series[fz.id].append(den_metrics["density_score"])
 
-                mov_metrics = compute_movement_vectors(z_trks)
-                avg_spd = min(100.0, mov_metrics["average_speed"])
-                zone_speed_series[fz.id].append(avg_spd)
+                den_rate = compute_density_rate_of_change(zone_count_histories[fz.id])
+
+                mov_metrics = compute_movement_vectors(z_trks, frame_height=height, frame_width=width)
+                mov_score = float(mov_metrics.get("movement_score", 0.0))
+                zone_speed_series[fz.id].append(float(mov_metrics.get("average_speed", 0.0)))
+                zone_mov_score_series[fz.id].append(mov_score)
 
                 cf_metrics = compute_zone_counterflow(z_trks, fz.expected_direction)
-                cf_score = cf_metrics["score"]
+                cf_score = float(cf_metrics["score"])
                 zone_counterflow_series[fz.id].append(cf_score)
+                zone_counterflow_ratio_series[fz.id].append(float(cf_metrics["counterflow_ratio"]))
 
                 ab_metrics = detect_realtime_abnormal_movement(z_trks)
-                ab_score = ab_metrics["abnormal_score"]
+                ab_score = float(ab_metrics["abnormal_score"])
                 zone_abnormal_series[fz.id].append(ab_score)
 
                 r_eval = self.risk_engine.evaluate_zone_risk(
                     zone_id=fz.id,
                     density_score=den_metrics["density_score"],
-                    density_rate=0.0,
-                    movement_score=avg_spd,
+                    density_rate=den_rate,
+                    movement_score=mov_score,
                     counterflow_score=cf_score,
                     abnormal_score=ab_score,
-                    audio_score=0.0
+                    audio_score=aud_score,
+                    audio_available=audio_available,
                 )
+                zone_density_change_series[fz.id].append(float(r_eval["density_change_score"]))
                 zone_risk_series[fz.id].append(r_eval["risk_score"])
+                if r_eval["risk_score"] >= max(zone_risk_series[fz.id]):
+                    zone_last_reason[fz.id] = r_eval["primary_reason"]
 
                 eval_item = {
                     "zone_id": fz.id,
@@ -329,14 +365,17 @@ class VideoAnalyzer:
                     "primary_reason": r_eval["primary_reason"],
                     "utilization": den_metrics["utilization_pct"],
                     "density_ppm2": den_metrics["density_ppm2"],
+                    "density_change_score": r_eval["density_change_score"],
+                    "movement_score": mov_score,
                     "people_count": z_cnt,
                     "counterflow_detected": cf_metrics["counterflow_detected"],
                     "counterflow_ratio": cf_metrics["counterflow_ratio"],
-                    "abnormal_detected": ab_metrics["is_abnormal"]
+                    "abnormal_movement_score": ab_score,
+                    "abnormal_detected": ab_metrics["is_abnormal"],
                 }
                 frame_zone_evals.append(eval_item)
 
-                # Collect raw threshold breaches for incident deduplication
+                # Collect raw threshold breaches for per-(zone, event_type) incident deduplication
                 if r_eval["risk_level"] == "CRITICAL":
                     raw_events.append({
                         "time_sec": t_sec,
@@ -346,7 +385,8 @@ class VideoAnalyzer:
                         "severity": "CRITICAL",
                         "event_type": "CRITICAL CROWD EVENT",
                         "reason": r_eval["primary_reason"],
-                        "peak_val": f"Risk {r_eval['risk_score']:.0f}/100, Util {den_metrics['utilization_pct']:.0f}%"
+                        "peak_numeric": float(r_eval["risk_score"]),
+                        "peak_val": f"Risk {r_eval['risk_score']:.0f}/100, Util {den_metrics['utilization_pct']:.0f}%",
                     })
                 elif r_eval["risk_level"] == "HIGH RISK":
                     raw_events.append({
@@ -357,9 +397,10 @@ class VideoAnalyzer:
                         "severity": "HIGH RISK",
                         "event_type": "HIGH DENSITY EVENT",
                         "reason": r_eval["primary_reason"],
-                        "peak_val": f"Util {den_metrics['utilization_pct']:.0f}%"
+                        "peak_numeric": float(den_metrics["utilization_pct"]),
+                        "peak_val": f"Util {den_metrics['utilization_pct']:.0f}%",
                     })
-                elif cf_metrics["counterflow_detected"]:
+                if cf_metrics["counterflow_detected"]:
                     raw_events.append({
                         "time_sec": t_sec,
                         "time_str": t_str,
@@ -368,9 +409,10 @@ class VideoAnalyzer:
                         "severity": "WARNING",
                         "event_type": "COUNTER-FLOW EVENT",
                         "reason": f"Opposing movement against {fz.expected_direction}",
-                        "peak_val": f"{cf_metrics['counterflow_ratio']*100:.0f}% counter-flow"
+                        "peak_numeric": float(cf_metrics["counterflow_ratio"] * 100.0),
+                        "peak_val": f"{cf_metrics['counterflow_ratio']*100:.0f}% counter-flow",
                     })
-                elif ab_metrics["is_abnormal"]:
+                if ab_metrics["is_abnormal"]:
                     raw_events.append({
                         "time_sec": t_sec,
                         "time_str": t_str,
@@ -379,17 +421,33 @@ class VideoAnalyzer:
                         "severity": "WARNING",
                         "event_type": "ABNORMAL MOVEMENT",
                         "reason": ab_metrics["reasons"][0] if ab_metrics["reasons"] else "Movement turbulence",
-                        "peak_val": f"Score {ab_score:.0f}"
+                        "peak_numeric": float(ab_score),
+                        "peak_val": f"Score {ab_score:.0f}",
+                    })
+                if audio_available and aud_spike and aud_score is not None and fz is facility_zones[0]:
+                    raw_events.append({
+                        "time_sec": t_sec,
+                        "time_str": t_str,
+                        "zone_id": fz.id,
+                        "zone_name": fz.name,
+                        "severity": "WARNING",
+                        "event_type": "AUDIO SPIKE",
+                        "reason": "Sudden acoustic surge detected in video audio track",
+                        "peak_numeric": float(aud_score),
+                        "peak_val": f"Audio {aud_score:.0f}/100",
                     })
 
             # Facility risk at this frame interval
             fac_eval = self.risk_engine.evaluate_overall_facility_risk(frame_zone_evals)
             risk_timeline.append({
                 "time_sec": t_sec,
+                "timestamp_sec": t_sec,
                 "time_str": t_str,
                 "risk_score": fac_eval["overall_risk"],
+                "overall_risk": fac_eval["overall_risk"],
                 "risk_level": fac_eval["risk_level"],
-                "people": rec["people_count"]
+                "people": rec["people_count"],
+                "people_count": rec["people_count"],
             })
 
         # -------------------------------------------------------------
@@ -420,16 +478,25 @@ class VideoAnalyzer:
         for fz in facility_zones:
             z_peoples = zone_people_series.get(fz.id, [0])
             z_utils = zone_util_series.get(fz.id, [0.0])
+            z_den_scores = zone_density_score_series.get(fz.id, [0.0])
+            z_den_chg = zone_density_change_series.get(fz.id, [0.0])
             z_speeds = zone_speed_series.get(fz.id, [0.0])
+            z_mov_scores = zone_mov_score_series.get(fz.id, [0.0])
             z_cfs = zone_counterflow_series.get(fz.id, [0.0])
+            z_cf_ratios = zone_counterflow_ratio_series.get(fz.id, [0.0])
             z_abns = zone_abnormal_series.get(fz.id, [0.0])
             z_risks = zone_risk_series.get(fz.id, [0.0])
 
-            z_peak_p = max(z_peoples) if z_peoples else 0
+            z_curr_p = int(z_peoples[-1]) if z_peoples else 0
+            z_peak_p = int(max(z_peoples)) if z_peoples else 0
             z_avg_p = round(float(np.mean(z_peoples)), 1) if z_peoples else 0.0
             z_peak_util = round(max(z_utils), 1) if z_utils else 0.0
+            z_peak_den_score = round(max(z_den_scores), 1) if z_den_scores else 0.0
+            z_peak_den_chg = round(max(z_den_chg), 1) if z_den_chg else 0.0
             z_avg_spd = round(float(np.mean(z_speeds)), 1) if z_speeds else 0.0
+            z_peak_mov_score = round(max(z_mov_scores), 1) if z_mov_scores else 0.0
             z_peak_cf = round(max(z_cfs), 1) if z_cfs else 0.0
+            z_peak_cf_ratio = round(max(z_cf_ratios), 3) if z_cf_ratios else 0.0
             z_peak_abn = round(max(z_abns), 1) if z_abns else 0.0
             z_peak_risk = round(max(z_risks), 1) if z_risks else 0.0
 
@@ -451,20 +518,33 @@ class VideoAnalyzer:
                 "zone_id": fz.id,
                 "zone_name": fz.name,
                 "capacity": fz.capacity,
-                "current_people": z_peoples[-1] if z_peoples else 0,
+                "area": fz.area,
+                "x1": fz.x1,
+                "y1": fz.y1,
+                "x2": fz.x2,
+                "y2": fz.y2,
+                "polygon": fz.polygon,
+                "people_count": z_peak_p,
+                "current_people": z_curr_p,
                 "peak_people": z_peak_p,
                 "average_people": z_avg_p,
+                "utilization": z_peak_util,
                 "peak_utilization": z_peak_util,
+                "density_score": z_peak_den_score,
+                "density_change_score": z_peak_den_chg,
                 "density_ppm2": round(z_peak_p / max(1.0, fz.area), 2),
+                "movement_score": z_peak_mov_score,
                 "movement_speed": z_avg_spd,
-                "counterflow_ratio": round(z_peak_cf / 100.0, 2),
+                "counterflow_ratio": z_peak_cf_ratio,
                 "counterflow_score": z_peak_cf,
+                "abnormal_movement_score": z_peak_abn,
                 "abnormal_score": z_peak_abn,
                 "risk_score": z_peak_risk,
                 "risk_level": z_risk_lvl,
+                "primary_reason": zone_last_reason.get(fz.id, "Zone telemetry operating within normal safety limits."),
                 "expected_direction": fz.expected_direction,
                 "priority": fz.priority,
-                "minimum_guards": fz.minimum_guards
+                "minimum_guards": fz.minimum_guards,
             })
 
         # Calculate high risk duration in seconds
@@ -490,15 +570,21 @@ class VideoAnalyzer:
             deduplicated_events.append({
                 "id": 1,
                 "event_type": "MONITORING RESULT",
+                "alert_type": "MONITORING RESULT",
+                "title": "MONITORING RESULT",
                 "severity": "INFORMATION",
+                "status": "INFO",
                 "start_time": "00:00",
                 "end_time": meta["duration_str"],
+                "start_time_str": "00:00",
+                "end_time_str": meta["duration_str"],
                 "duration_sec": int(meta["duration_seconds"]),
                 "duration_str": meta["duration_str"],
                 "zone": "All Sectors",
                 "zone_id": "ALL",
                 "peak_val": f"Peak People: {peak_people}",
-                "reason": "Crowd conditions remained within the configured safety thresholds during the analyzed video."
+                "reason": "Crowd conditions remained within the configured safety thresholds during the analyzed video.",
+                "message": "Crowd conditions remained within the configured safety thresholds during the analyzed video.",
             })
 
         final_alert_summary = {
@@ -531,7 +617,8 @@ class VideoAnalyzer:
         guard_allocation = self.guard_allocator.allocate(
             zones=[z.to_dict() for z in facility_zones],
             zone_risks={zs["zone_id"]: zs for zs in zone_telemetry_summaries},
-            total_guards=total_guards
+            total_guards=total_guards,
+            is_initial=True,
         )
 
         # Assign allocated guards to zone summaries
@@ -539,8 +626,17 @@ class VideoAnalyzer:
             for ga in guard_allocation["allocations"]:
                 if ga["zone_id"] == zs["zone_id"]:
                     zs["recommended_guards"] = ga["recommended_guards"]
+                    zs["assigned_guards"] = ga["recommended_guards"]
                     zs["allocation_reason"] = self._get_guard_reason_for_zone(zs, ga["recommended_guards"])
                     break
+
+        heatmap_payload = build_heatmap_payload(
+            tracks=best_frame_tracks,
+            zones=facility_zones,
+            zone_evals={zs["zone_id"]: zs for zs in zone_telemetry_summaries},
+            frame_w=width,
+            frame_h=height,
+        )
 
         emit_progress(100, total_samples, total_samples, "FINALIZED", "Complete video analysis finished.")
 
@@ -549,6 +645,13 @@ class VideoAnalyzer:
         return {
             "status": "COMPLETED",
             "video_metadata": meta,
+            "audio_available": audio_available,
+            "audio_summary": {
+                "available": audio_available,
+                "peak_audio_score": audio_timeline.get("peak_audio_score"),
+                "mean_audio_score": audio_timeline.get("mean_audio_score"),
+                "has_spike": bool(audio_timeline.get("has_spike", False)),
+            },
             "duration_str": meta["duration_str"],
             "total_frames": meta["total_frames"],
             "current_people": current_people,
@@ -580,7 +683,8 @@ class VideoAnalyzer:
             "categorized_actions": categorized_actions,
             "top_priority_action": categorized_actions["top_action"],
             "stable_action": categorized_actions["top_action"],
-            "guard_allocation": guard_allocation
+            "guard_allocation": guard_allocation,
+            "heatmap": heatmap_payload,
         }
 
     @staticmethod
@@ -601,9 +705,15 @@ class VideoAnalyzer:
                         pts = np.array(poly, np.int32).reshape((-1, 1, 2))
                         cv2.fillPoly(overlay, [pts], color)
                         cv2.polylines(annotated, [pts], isClosed=True, color=color, thickness=2)
-                        lx = max(5, int(pts[0][0][0]) + 8)
-                        ly = max(20, int(pts[0][0][1]) + 20)
-                        cv2.putText(annotated, f"{name} (Cap:{cap})", (lx, ly), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+                        lx = max(5, int(pts[:, 0, 0].min()) + 6)
+                        ly = max(18, int(pts[:, 0, 1].min()) + 16)
+                        zone_w = max(60, int(pts[:, 0, 0].max() - pts[:, 0, 0].min()) - 10)
+                        short_name = str(name)
+                        label_txt = f"{short_name} ({cap})"
+                        while len(label_txt) > 8 and cv2.getTextSize(label_txt, cv2.FONT_HERSHEY_SIMPLEX, 0.36, 1)[0][0] > zone_w:
+                            short_name = short_name[:-4] + "..." if len(short_name) > 6 else short_name[:-1]
+                            label_txt = f"{short_name} ({cap})"
+                        cv2.putText(annotated, label_txt, (lx, ly), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (255, 255, 255), 1, cv2.LINE_AA)
                 cv2.addWeighted(overlay, 0.18, annotated, 0.82, 0, annotated)
 
             # 2. Draw person tracks & bounding boxes
@@ -633,73 +743,71 @@ class VideoAnalyzer:
 
     def _deduplicate_events(self, raw_events: List[Dict]) -> List[Dict]:
         """
-        Deduplicates raw frame-by-frame triggers into consolidated contiguous events.
-        If high density occurs from 00:42 to 01:15, creates 1 single event with duration.
+        Deduplicates raw frame-by-frame triggers independently per (zone_id, event_type),
+        preventing concurrent multi-zone alerts from fracturing into 1-second rows.
+        Tracks numeric peak values and returns standardized incident dicts.
         """
         if not raw_events:
             return []
 
-        # Sort by timestamp
         sorted_events = sorted(raw_events, key=lambda x: x["time_sec"])
-        grouped_events = []
-        current_group = None
+        open_groups: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        grouped_events: List[Dict[str, Any]] = []
+
+        def _finalize(grp: Dict[str, Any]) -> Dict[str, Any]:
+            dur = max(1, int(round(grp["end_time_sec"] - grp["start_time_sec"])))
+            grp["duration_sec"] = dur
+            grp["duration_str"] = f"{dur}s"
+            grp.pop("_peak_num", None)
+            return grp
 
         for ev in sorted_events:
-            if current_group is None:
-                current_group = {
+            key = (str(ev["zone_id"]), str(ev["event_type"]))
+            peak_num = float(ev.get("peak_numeric", 0.0) or 0.0)
+            existing = open_groups.get(key)
+
+            if existing is not None and (ev["time_sec"] - existing["end_time_sec"]) <= 10.0:
+                existing["end_time_sec"] = ev["time_sec"]
+                existing["end_time"] = ev["time_str"]
+                existing["end_time_str"] = ev["time_str"]
+                existing["occurrences"] += 1
+                if peak_num >= existing.get("_peak_num", -1.0):
+                    existing["_peak_num"] = peak_num
+                    existing["peak_val"] = ev["peak_val"]
+                    existing["reason"] = ev["reason"]
+                    existing["message"] = ev["reason"]
+            else:
+                if existing is not None:
+                    grouped_events.append(_finalize(existing))
+                open_groups[key] = {
                     "event_type": ev["event_type"],
+                    "alert_type": ev["event_type"],
+                    "title": ev["event_type"],
                     "severity": ev["severity"],
+                    "status": "ACTIVE",
                     "zone_id": ev["zone_id"],
                     "zone": ev["zone_name"],
                     "start_time_sec": ev["time_sec"],
                     "end_time_sec": ev["time_sec"],
                     "start_time": ev["time_str"],
                     "end_time": ev["time_str"],
+                    "start_time_str": ev["time_str"],
+                    "end_time_str": ev["time_str"],
                     "peak_val": ev["peak_val"],
+                    "_peak_num": peak_num,
                     "reason": ev["reason"],
-                    "occurrences": 1
+                    "message": ev["reason"],
+                    "occurrences": 1,
                 }
-            else:
-                # Merge if same event_type and zone, and close in time (within 10 seconds)
-                time_gap = ev["time_sec"] - current_group["end_time_sec"]
-                if (ev["event_type"] == current_group["event_type"] and
-                    ev["zone_id"] == current_group["zone_id"] and
-                    time_gap <= 10.0):
-                    current_group["end_time_sec"] = ev["time_sec"]
-                    current_group["end_time"] = ev["time_str"]
-                    current_group["occurrences"] += 1
-                    # Keep worst peak val
-                    if "CRITICAL" in ev["severity"] or "Risk" in ev["peak_val"]:
-                        current_group["peak_val"] = ev["peak_val"]
-                else:
-                    # Finalize previous group
-                    dur = max(1, int(current_group["end_time_sec"] - current_group["start_time_sec"]))
-                    current_group["duration_sec"] = dur
-                    current_group["duration_str"] = f"{dur}s"
-                    grouped_events.append(current_group)
-                    
-                    # Start new group
-                    current_group = {
-                        "event_type": ev["event_type"],
-                        "severity": ev["severity"],
-                        "zone_id": ev["zone_id"],
-                        "zone": ev["zone_name"],
-                        "start_time_sec": ev["time_sec"],
-                        "end_time_sec": ev["time_sec"],
-                        "start_time": ev["time_str"],
-                        "end_time": ev["time_str"],
-                        "peak_val": ev["peak_val"],
-                        "reason": ev["reason"],
-                        "occurrences": 1
-                    }
 
-        if current_group:
-            dur = max(1, int(current_group["end_time_sec"] - current_group["start_time_sec"]))
-            current_group["duration_sec"] = dur
-            current_group["duration_str"] = f"{dur}s"
-            grouped_events.append(current_group)
+        for grp in open_groups.values():
+            grouped_events.append(_finalize(grp))
 
-        # Assign clean IDs and limit to top 15 most significant
+        sev_rank = {"CRITICAL": 0, "HIGH RISK": 1, "WARNING": 2, "INFORMATION": 3}
+        grouped_events.sort(
+            key=lambda g: (sev_rank.get(g.get("severity", ""), 9), g["start_time_sec"])
+        )
+
         out = []
         for i, gev in enumerate(grouped_events[:15], 1):
             gev["id"] = i
@@ -714,11 +822,7 @@ class VideoAnalyzer:
         peak_risk: float
     ) -> Dict[str, Any]:
         """
-        Synthesizes a stable, 4-tier actionable plan:
-        1. IMMEDIATE ACTIONS
-        2. HIGH PRIORITY ACTIONS
-        3. MONITORING ACTIONS
-        4. PREVENTIVE ACTIONS
+        Synthesizes a stable, 4-tier actionable plan with standardized zone_id & percentages.
         """
         immediate_actions = []
         high_priority_actions = []
@@ -729,12 +833,15 @@ class VideoAnalyzer:
         top_action = None
 
         for zs in zone_summaries:
+            zid = zs.get("zone_id", "ZONE")
             zname = zs["zone_name"]
             lvl = zs["risk_level"]
             score = zs["risk_score"]
-            util = zs["peak_utilization"]
-            cf = zs["counterflow_score"]
-            abn = zs["abnormal_score"]
+            util = float(zs.get("utilization", zs.get("peak_utilization", 0.0)))
+            cf_score = float(zs.get("counterflow_score", 0.0))
+            cf_pct = float(zs.get("counterflow_ratio", cf_score / 100.0)) * 100.0
+            abn = float(zs.get("abnormal_movement_score", zs.get("abnormal_score", 0.0)))
+            rate_chg = float(zs.get("density_change_score", 0.0))
             exp_dir = zs.get("expected_direction", "designated direction")
 
             if lvl == "CRITICAL" or util >= 85.0:
@@ -743,6 +850,7 @@ class VideoAnalyzer:
                     "priority": "IMMEDIATE",
                     "action": f"Deploy Rapid Reinforcement Guards to {zname}",
                     "zone": zname,
+                    "zone_id": zid,
                     "reason": f"Critical threshold breached ({score:.0f}/100, {util:.0f}% peak utilization)."
                 }
                 immediate_actions.append(act)
@@ -756,6 +864,7 @@ class VideoAnalyzer:
                     "priority": "HIGH PRIORITY",
                     "action": f"Throttle Inflow & Open Bypass Corridors for {zname}",
                     "zone": zname,
+                    "zone_id": zid,
                     "reason": f"High crowd concentration ({util:.0f}% capacity reached)."
                 }
                 high_priority_actions.append(act)
@@ -763,13 +872,14 @@ class VideoAnalyzer:
                     top_action = act
                 act_id += 1
 
-            if cf >= 35.0:
+            if cf_score >= 35.0 or cf_pct >= 20.0:
                 high_priority_actions.append({
                     "id": act_id,
                     "priority": "HIGH PRIORITY",
                     "action": f"Station Marshals to Guide One-Way Flow in {zname}",
                     "zone": zname,
-                    "reason": f"Opposing traffic detected ({cf:.0f}% counter-flow). Guide pedestrians toward {exp_dir}."
+                    "zone_id": zid,
+                    "reason": f"Opposing traffic detected ({cf_pct:.0f}% counter-flow). Guide pedestrians toward {exp_dir}."
                 })
                 act_id += 1
 
@@ -779,7 +889,19 @@ class VideoAnalyzer:
                     "priority": "HIGH PRIORITY",
                     "action": f"Investigate Movement Turbulence in {zname}",
                     "zone": zname,
-                    "reason": "Sudden speed variance or directional turbulence observed."
+                    "zone_id": zid,
+                    "reason": f"Sudden speed variance or directional turbulence observed (score {abn:.0f}/100)."
+                })
+                act_id += 1
+
+            if rate_chg >= 50.0:
+                high_priority_actions.append({
+                    "id": act_id,
+                    "priority": "HIGH PRIORITY",
+                    "action": f"Pre-Position Perimeter Guards at {zname}",
+                    "zone": zname,
+                    "zone_id": zid,
+                    "reason": f"Rapid crowd influx rate observed in {zname} (rate score {rate_chg:.0f}/100)."
                 })
                 act_id += 1
 
@@ -789,7 +911,8 @@ class VideoAnalyzer:
                 "priority": "MONITORING",
                 "action": f"Maintain Continuous Camera Surveillance on {zname}",
                 "zone": zname,
-                "reason": f"Monitor crowd growth rates and egress clearing."
+                "zone_id": zid,
+                "reason": "Monitor crowd growth rates and egress clearing."
             })
             act_id += 1
 
@@ -799,6 +922,7 @@ class VideoAnalyzer:
             "priority": "PREVENTIVE",
             "action": "Ensure Emergency Egress Pathways Remain Completely Unobstructed",
             "zone": "All Sectors",
+            "zone_id": "ALL",
             "reason": "Prevent bottlenecks at choke points during peak movement."
         })
         act_id += 1
@@ -808,14 +932,18 @@ class VideoAnalyzer:
             "priority": "PREVENTIVE",
             "action": "Hold Reserve Guards on Standby for Rapid Dispatch",
             "zone": "Command Reserve",
+            "zone_id": "RESERVE",
             "reason": "Ensure immediate response readiness if high risk emerges."
         })
 
         if top_action is None:
+            first_zid = zone_summaries[0].get("zone_id", "ALL") if zone_summaries else "ALL"
             top_action = {
+                "id": 1,
                 "priority": "MONITORING",
                 "action": f"Maintain Standard Visual Surveillance across {worst_zone_name}",
                 "zone": worst_zone_name,
+                "zone_id": first_zid,
                 "reason": "Crowd flow and density remained stable within normal thresholds."
             }
 

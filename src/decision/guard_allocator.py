@@ -1,95 +1,61 @@
-import math
-from typing import List, Dict
-from src.database.models import Zone, Guard, RiskRecord
+from typing import Dict, List, Optional
+
+from core.guard_math import compute_guard_distribution
+from src.database.models import Guard, RiskRecord, Zone
+
 
 def allocate_guards(
     zones: List[Zone],
     guards: List[Guard],
     risk_records: Dict[str, RiskRecord],
-    total_guards: int = 20
+    total_guards: int = 20,
+    hold_reserve_when_idle: bool = True,
 ) -> Dict:
     """
-    Dynamic Security Guard Allocation Algorithm.
-    Proportionally distributes guards based on zone risk score, priority, and minimum allocation.
+    Dynamic Security Guard Allocation Algorithm powered by core.guard_math.
+    Respects manual overrides, enforces minimum_guards first, and distributes
+    remaining guards via largest-remainder rounding so allocated + reserve == total_guards.
     """
+    budget = max(0, int(total_guards))
     if not zones:
         return {
             "allocation": {},
-            "total_guards": total_guards,
+            "total_guards": budget,
+            "allocated_guards": 0,
             "assigned_guards": 0,
-            "unassigned_guards": total_guards,
-            "zone_metrics": []
+            "unallocated_guards": budget,
+            "unassigned_guards": budget,
+            "zone_metrics": [],
         }
 
-    # Step 1: Check manual overrides
-    manual_assignments = {}
-    overridden_guards_count = 0
-    for g in guards:
+    # Aggregate explicit manual overrides per zone from Guard objects
+    manual_overrides: Dict[str, int] = {}
+    for g in guards or []:
         if g.manual_override and g.assigned_zone:
-            manual_assignments[g.assigned_zone] = manual_assignments.get(g.assigned_zone, 0) + 1
-            overridden_guards_count += 1
+            manual_overrides[g.assigned_zone] = manual_overrides.get(g.assigned_zone, 0) + 1
 
-    # Step 2: Ensure minimum allocation per zone
-    allocation = {}
-    min_sum = 0
-    for z in zones:
-        min_g = z.minimum_guards
-        allocation[z.id] = min_g
-        min_sum += min_g
+    dist = compute_guard_distribution(
+        zones=zones,
+        telemetry_by_zone=risk_records or {},
+        total_guards=budget,
+        manual_overrides=manual_overrides,
+        hold_reserve_when_idle=hold_reserve_when_idle,
+    )
+    allocation = dist["allocations"]
+    std_tel = dist["standardized_telemetry"]
+    locked_zones = dist["locked_zones"]
+    allocated_total = dist["allocated_guards"]
+    unallocated_reserve = dist["unallocated_guards"]
 
-    remaining_budget = max(0, total_guards - min_sum)
-
-    # Step 3: Compute risk weights for proportional distribution
-    weights = {}
-    total_weight = 0.0
-    for z in zones:
-        rr = risk_records.get(z.id)
-        risk_score = rr.risk_score if rr else 0.0
-        
-        # Priority multiplier
-        p_multiplier = float(z.priority)
-        if rr and rr.risk_level == "CRITICAL":
-            p_multiplier *= 2.5
-        elif rr and rr.risk_level == "HIGH RISK":
-            p_multiplier *= 1.8
-
-        w = (risk_score + 10.0) * p_multiplier
-        weights[z.id] = w
-        total_weight += w
-
-    # Step 4: Distribute remaining budget
-    if total_weight > 0 and remaining_budget > 0:
-        for z in zones:
-            prop = weights[z.id] / total_weight
-            extra = int(round(prop * remaining_budget))
-            allocation[z.id] += extra
-
-    # Ensure total allocated does not exceed total_guards
-    allocated_sum = sum(allocation.values())
-    while allocated_sum > total_guards:
-        # Find zone with lowest priority/risk and reduce 1 guard down to minimum
-        reducible = [z.id for z in zones if allocation[z.id] > z.minimum_guards]
-        if not reducible:
-            break
-        min_z = min(reducible, key=lambda zid: weights.get(zid, 0.0))
-        allocation[min_z] -= 1
-        allocated_sum -= 1
-
-    # Format output telemetry
     zone_metrics = []
     total_assigned = 0
-
     for z in zones:
-        rr = risk_records.get(z.id)
-        r_score = rr.risk_score if rr else 0.0
-        r_level = rr.risk_level if rr else "SAFE"
-        
-        rec_count = allocation[z.id]
-        
-        # Count current guards
-        curr_count = sum(1 for g in guards if g.assigned_zone == z.id)
+        t_std = std_tel.get(z.id, {})
+        r_score = float(t_std.get("risk_score", 0.0))
+        r_level = str(t_std.get("risk_level", "SAFE"))
+        rec_count = int(allocation.get(z.id, 0))
+        curr_count = sum(1 for g in (guards or []) if g.assigned_zone == z.id)
         shortage = max(0, rec_count - curr_count)
-        
         total_assigned += curr_count
 
         zone_metrics.append({
@@ -102,13 +68,16 @@ def allocate_guards(
             "current_guards": curr_count,
             "shortage": shortage,
             "priority": z.priority,
-            "has_override": any(g.manual_override and g.assigned_zone == z.id for g in guards)
+            "has_override": z.id in locked_zones,
         })
 
     return {
         "allocation": allocation,
-        "total_guards": total_guards,
+        "total_guards": budget,
+        "allocated_guards": allocated_total,
         "assigned_guards": total_assigned,
-        "unassigned_guards": max(0, total_guards - total_assigned),
-        "zone_metrics": zone_metrics
+        "unallocated_guards": unallocated_reserve,
+        "unassigned_guards": max(0, budget - total_assigned),
+        "reserve_guards": unallocated_reserve,
+        "zone_metrics": zone_metrics,
     }

@@ -9,9 +9,13 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 
+from core.config import load_settings
+from core.paths import UPLOADS_DIR, yolo_model_path
 from backend.video.video_analyzer import VideoAnalyzer
 from backend.detection.yolo_detector import YOLOPersonDetector
-from src.database.models import Observation, RiskRecord, Alert, Recommendation, Guard
+from src.database.models import Facility, Zone, Observation, RiskRecord, Alert, Recommendation, Guard
+from src.recovery.recovery_monitor import RecoveryMonitor
+from src.simulation.demo_engine import DemoSimulationEngine
 from src.utils.logger import logger
 
 
@@ -65,7 +69,7 @@ def render_live_monitoring():
             )
 
             # Check if there is an existing server video available
-            sample_video_path = os.path.join("data", "uploads", "platform_.mp4")
+            sample_video_path = os.path.join(UPLOADS_DIR, "platform_.mp4")
             server_video_exists = os.path.exists(sample_video_path)
 
             btn_col1, btn_col2 = st.columns([1, 1])
@@ -96,9 +100,10 @@ def render_live_monitoring():
         # Determine active video path
         video_source_path = None
         if uploaded_file is not None:
-            save_dir = os.path.join("data", "uploads")
+            save_dir = UPLOADS_DIR
             os.makedirs(save_dir, exist_ok=True)
-            video_source_path = os.path.join(save_dir, uploaded_file.name)
+            safe_upload_name = os.path.basename(uploaded_file.name or "uploaded_video.mp4")
+            video_source_path = os.path.join(save_dir, safe_upload_name)
             with open(video_source_path, "wb") as f:
                 f.write(uploaded_file.getbuffer())
             st.session_state.selected_video_source = video_source_path
@@ -173,14 +178,21 @@ def render_live_monitoring():
                     sample_fps = 2.0 if "Fast" in sampling_mode else (4.0 if "Balanced" in sampling_mode else 8.0)
 
                 with cfg_col3:
+                    from backend.guards.guard_allocator import RealtimeGuardAllocator as _StGuardAlloc
+                    _st_alloc = _StGuardAlloc(db=db)
+                    _dep_cfg = _st_alloc.get_deployment_config()
+                    _db_avail_guards = max(1, int(_dep_cfg.get("total_available_in_db", 20) or 20))
+                    _default_dep = min(int(_dep_cfg.get("approved_guards", 12) or 12), _db_avail_guards)
                     guard_budget = st.number_input(
-                        "Security Guard Pool Budget",
+                        f"Guards to Deploy (DB Available: {_db_avail_guards})",
                         min_value=1,
-                        max_value=50,
-                        value=10,
+                        max_value=_db_avail_guards,
+                        value=max(1, _default_dep),
                         step=1,
-                        help="Maximum security guards to allocate across detected facility zones."
+                        help="Select approved deployment count from registered DB guards. Remaining guards stay AVAILABLE & undeployed."
                     )
+                    _undeployed_preview = max(0, _db_avail_guards - int(guard_budget))
+                    st.caption(f"Total DB Available: **{_db_avail_guards}** | Approved: **{int(guard_budget)}** | Remaining Undeployed: **{_undeployed_preview}**")
 
                 # Start Analysis Trigger
                 st.markdown("<div style='margin-top:14px; margin-bottom:20px;'>", unsafe_allow_html=True)
@@ -212,16 +224,23 @@ def render_live_monitoring():
                             detail_banner.caption(f"{detail} (Sample {frames}/{total})")
 
                         try:
-                            detector = YOLOPersonDetector(model_name="yolov8n.pt", confidence=conf_threshold)
-                            analyzer = VideoAnalyzer(detector=detector)
+                            _dep_session = _st_alloc.configure_deployment(
+                                approved_guards=int(guard_budget),
+                                video_source=video_source_path,
+                                admin_id="streamlit_admin",
+                            )
+                            detector = YOLOPersonDetector(model_name=yolo_model_path(), confidence=conf_threshold)
+                            analyzer = VideoAnalyzer(detector=detector, guard_allocator=_st_alloc)
                             
                             start_t = time.time()
                             result = analyzer.analyze_complete_video(
                                 video_path=video_source_path,
-                                total_guards=guard_budget,
+                                total_guards=int(guard_budget),
                                 sample_fps=sample_fps,
                                 progress_callback=on_progress
                             )
+                            if isinstance(result, dict):
+                                result["deployment_session_id"] = _dep_session.get("session_id")
                             elapsed = round(time.time() - start_t, 1)
                             
                             result["analysis_duration_seconds"] = elapsed
@@ -245,6 +264,7 @@ def render_live_monitoring():
         # -------------------------------------------------------------
         res = st.session_state.video_analysis_result
         if res:
+            res_meta = res.get("video_metadata") or {}
             st.markdown("<hr style='border-color: rgba(255,255,255,0.1); margin:24px 0;'>", unsafe_allow_html=True)
             st.markdown("""
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -263,7 +283,7 @@ def render_live_monitoring():
                 st.markdown(f"""
                 <div class="kpi-card">
                     <div class="kpi-title">👥 Peak Crowd</div>
-                    <div class="kpi-value" style="color:#F87171;">{res['peak_people']}</div>
+                    <div class="kpi-value" style="color:#F87171;">{res.get('peak_people', 0)}</div>
                     <div class="kpi-subtitle">Max concurrent in single frame</div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -272,7 +292,7 @@ def render_live_monitoring():
                 st.markdown(f"""
                 <div class="kpi-card">
                     <div class="kpi-title">📊 Average Occupancy</div>
-                    <div class="kpi-value" style="color:#60A5FA;">{res['average_people']}</div>
+                    <div class="kpi-value" style="color:#60A5FA;">{res.get('average_people', 0)}</div>
                     <div class="kpi-subtitle">Mean concurrent across duration</div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -281,7 +301,7 @@ def render_live_monitoring():
                 st.markdown(f"""
                 <div class="kpi-card">
                     <div class="kpi-title">🆔 Unique Individuals</div>
-                    <div class="kpi-value" style="color:#A78BFA;">{res['unique_people']}</div>
+                    <div class="kpi-value" style="color:#A78BFA;">{res.get('unique_people', 0)}</div>
                     <div class="kpi-subtitle">ByteTrack unique track IDs</div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -290,7 +310,7 @@ def render_live_monitoring():
                 st.markdown(f"""
                 <div class="kpi-card">
                     <div class="kpi-title">🔻 Minimum Occupancy</div>
-                    <div class="kpi-value" style="color:#34D399;">{res['min_people']}</div>
+                    <div class="kpi-value" style="color:#34D399;">{res.get('min_people', 0)}</div>
                     <div class="kpi-subtitle">Baseline lowest count</div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -299,7 +319,7 @@ def render_live_monitoring():
                 st.markdown(f"""
                 <div class="kpi-card">
                     <div class="kpi-title">🏁 Ending Frame</div>
-                    <div class="kpi-value" style="color:#38BDF8;">{res['current_people']}</div>
+                    <div class="kpi-value" style="color:#38BDF8;">{res.get('current_people', 0)}</div>
                     <div class="kpi-subtitle">Final frame count</div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -390,17 +410,17 @@ def render_live_monitoring():
 
                 selected_frame_b64 = preview_b64
                 selected_time_label = f"Peak Crowd Frame ({res.get('best_frame_time_str', 'Peak')})"
-                selected_people = res['peak_people']
+                selected_people = res.get('peak_people', 0)
 
                 if keyframes and len(keyframes) > 1:
                     frame_options = [f"Frame {idx+1}: {kf['time_str']} ({kf['people_count']} ppl)" for idx, kf in enumerate(keyframes)]
-                    frame_options.insert(0, f"⭐ Peak Frame: {res.get('best_frame_time_str', 'Peak')} ({res['peak_people']} ppl)")
+                    frame_options.insert(0, f"⭐ Peak Frame: {res.get('best_frame_time_str', 'Peak')} ({res.get('peak_people', 0)} ppl)")
                     
                     choice = st.selectbox("Select Sampled Video Timestamp:", frame_options, index=0)
                     if choice.startswith("⭐"):
                         selected_frame_b64 = preview_b64
                         selected_time_label = f"Peak Occupancy Frame ({res.get('best_frame_time_str', 'Peak')})"
-                        selected_people = res['peak_people']
+                        selected_people = res.get('peak_people', 0)
                     else:
                         chosen_idx = int(choice.split(":")[0].replace("Frame", "").strip()) - 1
                         selected_frame_b64 = keyframes[chosen_idx]["preview_base64"]
@@ -610,66 +630,146 @@ def render_live_monitoring():
             with act_col1:
                 if st.button("🛡️ APPLY TELEMETRY TO COMMAND DASHBOARD", type="primary", use_container_width=True):
                     # Persist video telemetry into SQLite DB for dashboard / zones / guards
-                    now_str = datetime.datetime.now().isoformat()
-                    
+                    fac = db.get_facility()
+                    if not fac:
+                        fac = Facility(
+                            id="FAC_MAIN",
+                            name="College Festival Ground",
+                            facility_type="Open Ground",
+                            total_guards=20,
+                        )
+                        db.save_facility(fac)
+                    fac_id = fac.id
+
+                    # 0. Persist dynamically discovered zones BEFORE inserting child telemetry rows
+                    discovered_by_id = {}
+                    for zd in res.get("zones", []):
+                        zid = str(zd.get("id") or zd.get("zone_id") or "").strip()
+                        if not zid:
+                            continue
+                        discovered_by_id[zid] = Zone(
+                            id=zid,
+                            facility_id=fac_id,
+                            name=str(zd.get("name") or zd.get("zone_name") or zid),
+                            area=max(1.0, float(zd.get("area", 100.0))),
+                            capacity=max(1, int(zd.get("capacity", 100))),
+                            expected_direction=str(zd.get("expected_direction", "RIGHT")),
+                            minimum_guards=max(0, int(zd.get("minimum_guards", 1))),
+                            priority=max(1, int(zd.get("priority", 1))),
+                            x1=float(zd.get("x1", 0.0)),
+                            y1=float(zd.get("y1", 0.0)),
+                            x2=float(zd.get("x2", 640.0)),
+                            y2=float(zd.get("y2", 360.0)),
+                        )
+
+                    for zs in res.get("zone_telemetry", []):
+                        zid = str(zs.get("zone_id") or zs.get("id") or "").strip()
+                        if not zid or zid in discovered_by_id:
+                            continue
+                        peak_p = max(1, int(zs.get("peak_people", 10)))
+                        dens = float(zs.get("density_ppm2", 0.0))
+                        est_area = max(10.0, round(peak_p / dens, 1)) if dens > 0 else 100.0
+                        discovered_by_id[zid] = Zone(
+                            id=zid,
+                            facility_id=fac_id,
+                            name=str(zs.get("zone_name") or zs.get("name") or zid),
+                            area=float(zs.get("area", est_area)),
+                            capacity=max(1, int(zs.get("capacity", 100))),
+                            expected_direction=str(zs.get("expected_direction", "RIGHT")),
+                            minimum_guards=max(0, int(zs.get("minimum_guards", 1))),
+                            priority=max(1, int(zs.get("priority", 1))),
+                            x1=float(zs.get("x1", 0.0)),
+                            y1=float(zs.get("y1", 0.0)),
+                            x2=float(zs.get("x2", 640.0)),
+                            y2=float(zs.get("y2", 360.0)),
+                        )
+
+                    for z_obj in discovered_by_id.values():
+                        db.upsert_zone(z_obj)
+
+                    all_db_zones = db.get_all_zones()
+                    if "demo_engine" in st.session_state:
+                        st.session_state.demo_engine.zones = all_db_zones
+                    valid_zone_ids = {z.id for z in all_db_zones}
+                    name_to_zone_id = {z.name: z.id for z in all_db_zones}
+                    for z_obj in discovered_by_id.values():
+                        name_to_zone_id[z_obj.name] = z_obj.id
+                    default_zone_id = (
+                        next(iter(discovered_by_id.keys()))
+                        if discovered_by_id
+                        else (all_db_zones[0].id if all_db_zones else "FACILITY")
+                    )
+
+                    def _resolve_zone_id(raw_id, raw_name=None) -> str:
+                        if raw_id and raw_id in valid_zone_ids:
+                            return raw_id
+                        if raw_name and raw_name in name_to_zone_id:
+                            return name_to_zone_id[raw_name]
+                        return default_zone_id
+
                     # 1. Update observations & risk records in DB
                     for zs in res.get("zone_telemetry", []):
+                        target_zid = _resolve_zone_id(zs.get("zone_id"), zs.get("zone_name"))
+                        abn_score = float(zs.get("abnormal_score", 0.0))
+                        peak_util = float(zs.get("peak_utilization", 0.0))
                         db.add_observation(Observation(
-                            zone_id=zs["zone_id"],
-                            people_count=zs["peak_people"],
-                            density=zs["density_ppm2"],
+                            zone_id=target_zid,
+                            people_count=int(zs.get("peak_people", 0)),
+                            density=float(zs.get("density_ppm2", 0.0)),
                             density_change=0.0,
-                            movement_score=zs["abnormal_score"],
-                            counterflow_ratio=zs["counterflow_ratio"],
-                            abnormal_movement=zs["abnormal_score"] > 40.0,
+                            movement_score=abn_score,
+                            counterflow_ratio=float(zs.get("counterflow_ratio", 0.0)),
+                            abnormal_movement=abn_score > 40.0,
                             sound_intensity=45.0
                         ))
                         db.add_risk_record(RiskRecord(
-                            zone_id=zs["zone_id"],
-                            risk_score=zs["risk_score"],
-                            risk_level=zs["risk_level"],
-                            density_score=min(100.0, zs["peak_utilization"]),
+                            zone_id=target_zid,
+                            risk_score=float(zs.get("risk_score", 0.0)),
+                            risk_level=str(zs.get("risk_level", "SAFE")),
+                            density_score=min(100.0, peak_util),
                             density_change_score=20.0,
-                            movement_score=zs["abnormal_score"],
-                            counterflow_score=zs["counterflow_score"],
+                            movement_score=abn_score,
+                            counterflow_score=float(zs.get("counterflow_score", 0.0)),
                             audio_score=15.0,
-                            primary_reason=zs.get("allocation_reason", "Extracted from video surveillance analysis")
+                            primary_reason=str(zs.get("allocation_reason", "Extracted from video surveillance analysis"))
                         ))
 
                     # 2. Add alerts from incidents
                     for inc in res.get("incident_summary", {}).get("events", []):
                         if inc.get("severity") in ["CRITICAL", "HIGH RISK", "WARNING"]:
+                            inc_zid = _resolve_zone_id(inc.get("zone_id"), inc.get("zone") or inc.get("zone_name"))
                             db.add_alert(Alert(
-                                zone_id=inc.get("zone_id", "ZONE_1"),
+                                zone_id=inc_zid,
                                 severity=inc.get("severity", "WARNING"),
-                                risk_score=res.get("peak_risk", 50.0),
-                                message=f"Video Audit [{inc.get('start_time')}-{inc.get('end_time')}]: {inc.get('reason')}",
+                                risk_score=float(res.get("peak_risk", 50.0)),
+                                message=f"Video Audit [{inc.get('start_time', '00:00')}-{inc.get('end_time', '00:00')}]: {inc.get('reason', '')}",
                                 status="ACTIVE"
                             ))
 
                     # 3. Add recommendations
                     for act_list in [cat_actions.get("immediate", []), cat_actions.get("high_priority", [])]:
                         for item in act_list:
+                            rec_zid = _resolve_zone_id(item.get("zone_id"), item.get("zone") or item.get("zone_name"))
                             db.add_recommendation(Recommendation(
-                                zone_id="FACILITY",
-                                action_text=item.get("action", ""),
-                                priority=item.get("priority", "HIGH"),
-                                reason=item.get("reason", "")
+                                zone_id=rec_zid,
+                                action=str(item.get("action", "")),
+                                priority=str(item.get("priority", "HIGH")),
+                                reason=str(item.get("reason", ""))
                             ))
 
                     st.session_state.current_page = "Dashboard"
                     st.success("✅ Video telemetry successfully ingested into Command Dashboard & System State!")
-                    time.sleep(0.5)
                     st.rerun()
 
             with act_col2:
                 # Export Full JSON
+                export_fname = res_meta.get("filename", "video")
                 clean_res = {k: v for k, v in res.items() if k not in ["preview_image", "keyframe_samples"]}
                 json_str = json.dumps(clean_res, indent=2)
                 st.download_button(
                     "📥 DOWNLOAD ANALYSIS JSON",
                     data=json_str,
-                    file_name=f"crowdnex_video_analysis_{meta.get('filename', 'video')}.json",
+                    file_name=f"crowdnex_video_analysis_{export_fname}.json",
                     mime="application/json",
                     use_container_width=True
                 )
@@ -677,12 +777,13 @@ def render_live_monitoring():
             with act_col3:
                 # Export CSV
                 if zone_telemetry:
+                    export_fname = res_meta.get("filename", "video")
                     df_exp = pd.DataFrame(zone_telemetry)
                     csv_bytes = df_exp.to_csv(index=False).encode('utf-8')
                     st.download_button(
                         "📊 DOWNLOAD CSV TELEMETRY",
                         data=csv_bytes,
-                        file_name=f"crowdnex_telemetry_{meta.get('filename', 'video')}.csv",
+                        file_name=f"crowdnex_telemetry_{export_fname}.csv",
                         mime="text/csv",
                         use_container_width=True
                     )
@@ -691,6 +792,18 @@ def render_live_monitoring():
     # MODE 2: LIVE CAMERA / RTSP STREAMING OR DEMO MODE
     # =========================================================================
     else:
+        st.session_state.setdefault("monitoring_active", True)
+        st.session_state.setdefault("monitoring_paused", False)
+
+        is_active = bool(st.session_state.get("monitoring_active", True))
+        is_paused = bool(st.session_state.get("monitoring_paused", False))
+        if not is_active:
+            pipe_badge = "<span class='badge-critical'>STOPPED</span>"
+        elif is_paused:
+            pipe_badge = "<span class='badge-warning'>PAUSED</span>"
+        else:
+            pipe_badge = "<span class='badge-safe'>LIVE AI PIPELINE ONLINE</span>"
+
         st.markdown(f"""
         <div class="command-header">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -703,7 +816,7 @@ def render_live_monitoring():
                     </p>
                 </div>
                 <div>
-                    <span class="badge-safe">LIVE AI PIPELINE ONLINE</span>
+                    {pipe_badge}
                 </div>
             </div>
         </div>
@@ -711,12 +824,44 @@ def render_live_monitoring():
 
         # Controls Row
         c1, c2, c3, c4 = st.columns(4)
-        start_btn = c1.button("▶ START MONITORING", use_container_width=True)
-        pause_btn = c2.button("⏸ PAUSE", use_container_width=True)
-        stop_btn = c3.button("⏹ STOP", use_container_width=True)
-        reset_btn = c4.button("🔄 RESET PIPELINE", use_container_width=True)
+        start_btn = c1.button("▶ START MONITORING", key="btn_start_monitoring", use_container_width=True)
+        pause_btn = c2.button("⏸ PAUSE" if not is_paused else "▶ RESUME", key="btn_pause_monitoring", use_container_width=True)
+        stop_btn = c3.button("⏹ STOP", key="btn_stop_monitoring", use_container_width=True)
+        reset_btn = c4.button("🔄 RESET PIPELINE", key="btn_reset_pipeline", use_container_width=True)
+
+        if start_btn:
+            st.session_state.monitoring_active = True
+            st.session_state.monitoring_paused = False
+            st.success("Monitoring active.")
+            st.rerun()
+
+        if pause_btn:
+            if st.session_state.monitoring_active:
+                st.session_state.monitoring_paused = not is_paused
+            else:
+                st.session_state.monitoring_paused = True
+            st.rerun()
+
+        if stop_btn:
+            st.session_state.monitoring_active = False
+            st.session_state.monitoring_paused = False
+            st.info("Monitoring pipeline stopped.")
+            st.rerun()
 
         if reset_btn:
+            cfg = load_settings()
+            rec_cfg = cfg.get("recovery", {})
+            st.session_state.monitoring_active = True
+            st.session_state.monitoring_paused = False
+            st.session_state.video_analysis_result = None
+            st.session_state.video_frames_cache = None
+            st.session_state.recovery_monitor = RecoveryMonitor(
+                db,
+                required_stable_seconds=float(rec_cfg.get("verification_seconds", 30.0)),
+                recovery_threshold=float(rec_cfg.get("threshold", 25.0)),
+            )
+            st.session_state.demo_engine = DemoSimulationEngine(db.get_all_zones())
+            st.session_state.demo_engine.set_speed(float(cfg.get("demo", {}).get("default_speed", 1.0)))
             st.success("Monitoring pipeline reset successfully.")
             st.rerun()
 

@@ -1,32 +1,47 @@
 from typing import Dict, List, Tuple, Optional
 
+from core.config import normalize_weights
+
+DEFAULT_WEIGHTS: Dict[str, float] = {
+    "density": 0.25,
+    "density_change": 0.15,
+    "movement": 0.15,
+    "counterflow": 0.20,
+    "abnormal": 0.15,
+    "audio": 0.10,
+}
+
+
+def _complete_weights(weights: Optional[Dict[str, float]]) -> Dict[str, float]:
+    """Fill missing components with defaults, then normalise to sum 1.0."""
+    merged = dict(DEFAULT_WEIGHTS)
+    if weights:
+        merged.update({k: v for k, v in weights.items() if k in DEFAULT_WEIGHTS})
+    return normalize_weights(merged)
+
+
 class RealtimeRiskEngine:
     """
     Multimodal Real-Time Risk Assessment Engine.
     Inputs:
     - density_score (0-100)
-    - density_change_score (0-100)
+    - density_rate / density_change_score (0-100)
     - movement_score (0-100)
     - counterflow_score (0-100)
     - abnormal_score (0-100)
-    - audio_score (0-100)
-    
+    - audio_score (0-100) -- optional; when audio is unavailable
+      (audio_score=None or audio_available=False) its weight is dropped and the
+      remaining weights are renormalised so CRITICAL stays reachable.
+
     Levels:
-    0–24: SAFE
-    25–49: WARNING
-    50–74: HIGH RISK
-    75–100: CRITICAL
+    0-24: SAFE
+    25-49: WARNING
+    50-74: HIGH RISK
+    75-100: CRITICAL
     """
 
     def __init__(self, weights: Optional[Dict[str, float]] = None, thresholds: Optional[Dict[str, float]] = None):
-        self.weights = weights or {
-            "density": 0.25,
-            "density_change": 0.15,
-            "movement": 0.15,
-            "counterflow": 0.20,
-            "abnormal": 0.15,
-            "audio": 0.10
-        }
+        self.weights = _complete_weights(weights)
         self.thresholds = thresholds or {
             "safe": 25.0,
             "warning": 50.0,
@@ -34,7 +49,9 @@ class RealtimeRiskEngine:
         }
 
     def update_weights(self, new_weights: Dict[str, float]):
-        self.weights.update(new_weights)
+        merged = dict(self.weights)
+        merged.update(new_weights or {})
+        self.weights = _complete_weights(merged)
 
     def update_thresholds(self, new_thresholds: Dict[str, float]):
         self.thresholds.update(new_thresholds)
@@ -57,39 +74,50 @@ class RealtimeRiskEngine:
         movement_score: float,
         counterflow_score: float,
         abnormal_score: float,
-        audio_score: float = 0.0
+        audio_score: Optional[float] = 0.0,
+        audio_available: Optional[bool] = None
     ) -> Dict:
-        # Convert density rate to 0-100 score
-        # rate is people/sec: 0 -> 0, 1 -> 30, 3+ -> 80-100
-        if density_rate <= 0:
-            den_change_score = 0.0
-        else:
-            den_change_score = min(100.0, density_rate * 25.0)
+        # Audio is "available" unless explicitly flagged off or score is None.
+        if audio_available is None:
+            audio_available = audio_score is not None
+        if audio_score is None:
+            audio_available = False
+        audio_val = float(audio_score) if (audio_available and audio_score is not None) else 0.0
 
-        w = self.weights
-        total_score = (
-            w.get("density", 0.25) * density_score +
-            w.get("density_change", 0.15) * den_change_score +
-            w.get("movement", 0.15) * movement_score +
-            w.get("counterflow", 0.20) * counterflow_score +
-            w.get("abnormal", 0.15) * abnormal_score +
-            w.get("audio", 0.10) * audio_score
-        )
+        # Convert density rate (people/sec) to 0-100 score; only growth counts.
+        den_change_score = 0.0 if density_rate <= 0 else min(100.0, density_rate * 25.0)
+
+        values = {
+            "density": float(density_score),
+            "density_change": den_change_score,
+            "movement": float(movement_score),
+            "counterflow": float(counterflow_score),
+            "abnormal": float(abnormal_score),
+            "audio": audio_val,
+        }
+        active = {k: self.weights.get(k, 0.0) for k in values if k != "audio" or audio_available}
+        w_total = sum(active.values())
+        if w_total <= 0:
+            eff = {k: 1.0 / len(active) for k in active}
+        else:
+            eff = {k: v / w_total for k, v in active.items()}
+
+        total_score = sum(eff[k] * values[k] for k in eff)
         total_score = max(0.0, min(100.0, float(total_score)))
         level = self.classify_risk_level(total_score)
 
         # Generate explainability primary reason
-        factors = [
-            ("High Density", density_score, w.get("density", 0.25)),
-            ("Rapid Influx Rate", den_change_score, w.get("density_change", 0.15)),
-            ("Movement Turbulence", movement_score, w.get("movement", 0.15)),
-            ("Counter-Flow Infiltration", counterflow_score, w.get("counterflow", 0.20)),
-            ("Abnormal Movement / Panic", abnormal_score, w.get("abnormal", 0.15)),
-            ("Acoustic Spikes", audio_score, w.get("audio", 0.10))
-        ]
-        # Sort by weighted contribution
+        names = {
+            "density": "High Density",
+            "density_change": "Rapid Influx Rate",
+            "movement": "Movement Turbulence",
+            "counterflow": "Counter-Flow Infiltration",
+            "abnormal": "Abnormal Movement / Panic",
+            "audio": "Acoustic Spikes",
+        }
+        factors = [(names[k], values[k], eff[k]) for k in eff]
         factors.sort(key=lambda x: x[1] * x[2], reverse=True)
-        top_factor, top_score, _ = factors[0]
+        top_factor = factors[0][0]
 
         if level == "SAFE":
             reason = "Zone telemetry operating within normal safety limits."
@@ -109,7 +137,9 @@ class RealtimeRiskEngine:
             "movement_score": round(movement_score, 1),
             "counterflow_score": round(counterflow_score, 1),
             "abnormal_score": round(abnormal_score, 1),
-            "audio_score": round(audio_score, 1),
+            "audio_score": round(audio_val, 1),
+            "audio_available": bool(audio_available),
+            "effective_weights": {k: round(v, 4) for k, v in eff.items()},
             "primary_reason": reason
         }
 

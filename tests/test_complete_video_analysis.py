@@ -6,11 +6,25 @@ import numpy as np
 from fastapi.testclient import TestClient
 
 from backend.main import app, video_analyzer, rec_engine, alert_mgr
+from tests.auth_helpers import login_test_client
 from backend.video.video_analyzer import VideoAnalyzer
 from backend.recommendations.recommendation_engine import ActionChangeTracker, RealtimeRecommendationEngine
 from backend.alerts.alert_manager import RealtimeAlertManager
 
-client = TestClient(app)
+client = login_test_client(TestClient(app))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _preserve_zones_json():
+    zones_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "config", "zones.json")
+    orig = None
+    if os.path.exists(zones_path):
+        with open(zones_path, "r", encoding="utf-8") as f:
+            orig = f.read()
+    yield
+    if orig is not None:
+        with open(zones_path, "w", encoding="utf-8") as f:
+            f.write(orig)
 
 @pytest.fixture
 def dummy_video_file(tmp_path):
@@ -162,14 +176,14 @@ def test_api_video_metadata_and_status(dummy_video_file):
     start_resp = client.post("/api/video/analyze_complete", json={
         "source": dummy_video_file,
         "total_guards": 8,
-        "sample_fps": 5.0
+        "sample_fps": 2.0
     })
     assert start_resp.status_code == 200
     assert start_resp.json()["status"] in ["STARTED", "ALREADY_RUNNING"]
 
-    # 3. Poll status until complete (or max 15s)
+    # 3. Poll status until complete (or max 90s to allow cold YOLO CPU load)
     completed = False
-    for _ in range(30):
+    for _ in range(180):
         time.sleep(0.5)
         st_resp = client.get("/api/video/analysis_status")
         st_data = st_resp.json()

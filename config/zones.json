@@ -2,127 +2,127 @@
   "zones": [
     {
       "id": "ZONE_1",
-      "name": "East North Entry Corridor",
-      "capacity": 149,
-      "area": 74.4,
-      "expected_direction": "DOWN",
+      "name": "West Walkway Sector (S1)",
+      "capacity": 100,
+      "area": 70.3,
+      "expected_direction": "RIGHT",
       "minimum_guards": 1,
-      "priority": 3,
+      "priority": 2,
       "polygon": [
         [
-          536.2,
-          0
+          0.0,
+          0.0
         ],
         [
-          854,
-          0
+          300.1,
+          0.0
         ],
         [
-          854,
-          480
+          300.1,
+          480.0
         ],
         [
-          536.2,
-          480
+          0.0,
+          480.0
         ]
       ],
-      "x1": 536.2,
-      "y1": 0,
-      "x2": 854,
-      "y2": 480
+      "x1": 0.0,
+      "y1": 0.0,
+      "x2": 300.1,
+      "y2": 480.0
     },
     {
       "id": "ZONE_2",
-      "name": "West Walkway Sector",
-      "capacity": 146,
-      "area": 73.0,
-      "expected_direction": "RIGHT",
+      "name": "East North Entry Corridor (S2)",
+      "capacity": 121,
+      "area": 60.4,
+      "expected_direction": "DOWN",
       "minimum_guards": 1,
-      "priority": 3,
+      "priority": 2,
       "polygon": [
         [
-          0,
-          0
+          596.1,
+          0.0
         ],
         [
-          311.8,
-          0
+          854.0,
+          0.0
         ],
         [
-          311.8,
-          480
+          854.0,
+          480.0
         ],
         [
-          0,
-          480
+          596.1,
+          480.0
         ]
       ],
-      "x1": 0,
-      "y1": 0,
-      "x2": 311.8,
-      "y2": 480
+      "x1": 596.1,
+      "y1": 0.0,
+      "x2": 854.0,
+      "y2": 480.0
     },
     {
       "id": "ZONE_3",
-      "name": "Central Gathering Atrium",
-      "capacity": 163,
-      "area": 81.5,
+      "name": "Central Gathering Atrium (S3)",
+      "capacity": 6,
+      "area": 69.3,
       "expected_direction": "RIGHT",
       "minimum_guards": 1,
-      "priority": 3,
+      "priority": 2,
       "polygon": [
         [
-          273.6,
-          0
+          300.1,
+          0.0
         ],
         [
-          621.6,
-          0
+          596.1,
+          0.0
         ],
         [
-          621.6,
-          480
+          596.1,
+          480.0
         ],
         [
-          273.6,
-          480
+          300.1,
+          480.0
         ]
       ],
-      "x1": 273.6,
-      "y1": 0,
-      "x2": 621.6,
-      "y2": 480
+      "x1": 300.1,
+      "y1": 0.0,
+      "x2": 596.1,
+      "y2": 480.0
     },
     {
-      "id": "ZONE_4",
-      "name": "Sector 4 Corridor",
-      "capacity": 100,
+      "id": "23",
+      "name": "qw",
+      "capacity": 200,
       "area": 100.0,
       "expected_direction": "RIGHT",
       "minimum_guards": 1,
       "priority": 2,
       "polygon": [
         [
-          50,
-          50
+          50.0,
+          50.0
         ],
         [
-          400,
-          50
+          300.0,
+          50.0
         ],
         [
-          400,
-          350
+          300.0,
+          400.0
         ],
         [
-          50,
-          350
+          50.0,
+          400.0
         ]
       ],
-      "x1": 50,
-      "y1": 50,
-      "x2": 400,
-      "y2": 350
+      "x1": 50.0,
+      "y1": 50.0,
+      "x2": 300.0,
+      "y2": 400.0
     }
   ]
 }

@@ -2,6 +2,7 @@ import time
 import random
 import numpy as np
 from typing import Dict, List, Tuple
+from core.tracking_math import direction_unit_vector, get_opposite_direction
 from src.database.models import Zone, RiskRecord, Observation
 from src.detection.person_detector import PersonDetection
 from src.tracking.bytetrack_tracker import TrackedPerson, calculate_velocity, classify_direction
@@ -61,7 +62,7 @@ class DemoSimulationEngine:
         area = zone.area
 
         # Default Normal parameters
-        count = int(cap * 0.35) + random.randint(-5, 5)
+        count = max(0, int(cap * 0.35) + random.randint(-5, 5))
         rate_of_change = random.uniform(0.0, 0.5)
         counterflow = random.uniform(0.05, 0.12)
         abnormal = random.uniform(5.0, 15.0)
@@ -69,33 +70,33 @@ class DemoSimulationEngine:
         audio_spike = False
 
         if sc == "NORMAL CROWD":
-            count = int(cap * 0.30) + random.randint(-3, 3)
+            count = max(0, int(cap * 0.30) + random.randint(-3, 3))
 
         elif sc == "RAPID CROWD INCREASE":
             # Ramp count over steps: 250 -> 300 -> 370 -> 450 -> 520 -> 600
             ramp = min(1.0, step / 15.0)
-            count = int(cap * (0.30 + 0.85 * ramp))
+            count = max(0, int(cap * (0.30 + 0.85 * ramp)))
             rate_of_change = 4.5 + ramp * 3.0
 
         elif sc == "HIGH DENSITY":
-            count = int(cap * 0.92) + random.randint(-2, 5)
+            count = max(0, int(cap * 0.92) + random.randint(-2, 5))
             rate_of_change = 1.2
 
         elif sc == "COUNTER-FLOW":
-            count = int(cap * 0.55)
+            count = max(0, int(cap * 0.55))
             counterflow = 0.48 + random.uniform(-0.05, 0.05)
 
         elif sc == "ABNORMAL MOVEMENT":
-            count = int(cap * 0.50)
+            count = max(0, int(cap * 0.50))
             abnormal = 85.0 + random.uniform(-5.0, 5.0)
 
         elif sc == "ACOUSTIC CHANGE":
-            count = int(cap * 0.40)
+            count = max(0, int(cap * 0.40))
             audio_level = 0.85 + random.uniform(-0.05, 0.05)
             audio_spike = True
 
         elif sc == "COMBINED CRITICAL SCENARIO":
-            count = int(cap * 0.95)
+            count = max(0, int(cap * 0.95))
             rate_of_change = 6.0
             counterflow = 0.52
             abnormal = 90.0
@@ -105,11 +106,13 @@ class DemoSimulationEngine:
         elif sc == "RECOVERY SCENARIO":
             # Decay from critical down to safe
             decay = max(0.0, 1.0 - (step / 20.0))
-            count = int(cap * (0.25 + 0.65 * decay))
+            count = max(0, int(cap * (0.25 + 0.65 * decay)))
             rate_of_change = 0.0
             counterflow = 0.08 * decay
             abnormal = 10.0 * decay
             audio_level = 0.30
+
+        count = max(0, count)
 
         density = count / area if area > 0 else 0.0
 
@@ -148,16 +151,15 @@ class DemoSimulationEngine:
             det = PersonDetection(confidence=random.uniform(0.80, 0.95), x1=x1, y1=y1, x2=x2, y2=y2)
             detections.append(det)
 
-            # Determine synthetic direction based on counterflow & abnormal
+            # Determine synthetic direction based on true opposite & 8-compass vectors
             if random.random() < counterflow_ratio:
-                # Opposite direction
-                dir_str = "LEFT" if zone.expected_direction == "RIGHT" else "RIGHT"
-                dx = -15.0 if dir_str == "LEFT" else 15.0
-                dy = 0.0
+                dir_str = get_opposite_direction(zone.expected_direction)
+                ux, uy = direction_unit_vector(dir_str)
+                dx, dy = ux * 15.0, uy * 15.0
             else:
-                dir_str = zone.expected_direction
-                dx = 12.0 if dir_str == "RIGHT" else (-12.0 if dir_str == "LEFT" else 0.0)
-                dy = 12.0 if dir_str == "DOWN" else (-12.0 if dir_str == "UP" else 0.0)
+                dir_str = (zone.expected_direction or "RIGHT").upper()
+                ux, uy = direction_unit_vector(dir_str)
+                dx, dy = ux * 12.0, uy * 12.0
 
             speed = float(np.sqrt(dx*dx + dy*dy)) if (dx or dy) else 0.0
             if abnormal_score > 50.0:

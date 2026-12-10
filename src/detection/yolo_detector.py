@@ -1,6 +1,7 @@
 import os
-from typing import List
+from typing import List, Optional
 import numpy as np
+from core.paths import yolo_model_path, resolve_path
 from src.detection.person_detector import BasePersonDetector, PersonDetection
 from src.utils.logger import logger
 
@@ -10,8 +11,12 @@ class YOLODetector(BasePersonDetector):
     Attempts to load Ultralytics YOLO model. If unavailable, flags model as ready=False.
     """
 
-    def __init__(self, model_path: str = "models/yolov8n.pt", confidence_threshold: float = 0.40):
-        self.model_path = model_path
+    def __init__(self, model_path: Optional[str] = None, confidence_threshold: float = 0.40):
+        if model_path is None or model_path == "models/yolov8n.pt":
+            self.model_path = yolo_model_path()
+        else:
+            resolved = resolve_path(model_path)
+            self.model_path = resolved if os.path.exists(resolved) else model_path
         self.confidence_threshold = confidence_threshold
         self.model = None
         self._available = False

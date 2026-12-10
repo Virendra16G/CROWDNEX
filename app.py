@@ -3,6 +3,8 @@ import os
 import yaml
 import time
 import datetime
+from core.config import load_settings
+from core.auth import AuthService, AuthError, RateLimitError
 from src.database.db import DatabaseManager
 from src.risk.risk_engine import RiskEngine
 from src.recovery.recovery_monitor import RecoveryMonitor
@@ -266,19 +268,38 @@ st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 # --- SESSION STATE INITIALIZATION ---
 def init_session():
+    cfg = load_settings()
     if "db" not in st.session_state:
         st.session_state.db = DatabaseManager()
     if "risk_engine" not in st.session_state:
-        st.session_state.risk_engine = RiskEngine()
+        r_cfg = cfg.get("risk", {})
+        st.session_state.risk_engine = RiskEngine(
+            weights=cfg.get("weights"),
+            thresholds={
+                "safe": float(r_cfg.get("safe_threshold", 25.0)),
+                "warning": float(r_cfg.get("warning_threshold", 50.0)),
+                "high_risk": float(r_cfg.get("high_risk_threshold", 75.0)),
+            },
+        )
     if "recovery_monitor" not in st.session_state:
-        st.session_state.recovery_monitor = RecoveryMonitor(st.session_state.db)
+        rec_cfg = cfg.get("recovery", {})
+        st.session_state.recovery_monitor = RecoveryMonitor(
+            st.session_state.db,
+            required_stable_seconds=float(rec_cfg.get("verification_seconds", 30.0)),
+            recovery_threshold=float(rec_cfg.get("threshold", 25.0)),
+        )
     if "mode" not in st.session_state:
-        st.session_state.mode = "VIDEO"  # Default to VIDEO so uploaded files are front-and-center
+        st.session_state.mode = "VIDEO"
     if "monitoring_active" not in st.session_state:
         st.session_state.monitoring_active = True
+    if "monitoring_paused" not in st.session_state:
+        st.session_state.monitoring_paused = False
+    current_zones = st.session_state.db.get_all_zones()
     if "demo_engine" not in st.session_state:
-        zones = st.session_state.db.get_all_zones()
-        st.session_state.demo_engine = DemoSimulationEngine(zones)
+        st.session_state.demo_engine = DemoSimulationEngine(current_zones)
+        st.session_state.demo_engine.set_speed(float(cfg.get("demo", {}).get("default_speed", 1.0)))
+    else:
+        st.session_state.demo_engine.zones = current_zones
     if "current_page" not in st.session_state:
         st.session_state.current_page = "Dashboard"
     if "video_analysis_result" not in st.session_state:
@@ -287,6 +308,44 @@ def init_session():
         st.session_state.video_frames_cache = None
 
 init_session()
+
+# --- STREAMLIT AUTHENTICATION GATE (LOGIN ONLY, NO REGISTRATION) ---
+_auth_service = AuthService(db=st.session_state.db)
+_auth_sess = _auth_service.validate_session(st.session_state.get("auth_session_id"))
+if not _auth_sess:
+    st.session_state.pop("auth_session_id", None)
+    st.session_state.pop("auth_user", None)
+    _col_l, _col_c, _col_r = st.columns([1, 1.4, 1])
+    with _col_c:
+        st.markdown("""
+        <div class="crowdnex-card" style="margin-top:40px; text-align:center;">
+            <h2 style="margin:0 0 6px 0; color:#F8FAFC;">🛡️ CROWDNEX</h2>
+            <p style="margin:0; color:#94A3B8; font-size:0.88rem;">Administrator Login — Pre-authorized accounts only</p>
+        </div>
+        """, unsafe_allow_html=True)
+        with st.form("st_admin_login_form"):
+            _ident = st.text_input("Username or Email", placeholder="admin")
+            _pw = st.text_input("Password", type="password", placeholder="Enter password")
+            _rem = st.checkbox("Remember me (7 days)")
+            _submitted = st.form_submit_button("Sign In to Dashboard", type="primary", use_container_width=True)
+            if _submitted:
+                try:
+                    _res = _auth_service.authenticate_and_create_session(
+                        identifier=_ident,
+                        password=_pw,
+                        remember_me=_rem,
+                        ip_address="streamlit",
+                    )
+                    st.session_state["auth_session_id"] = _res["session_id"]
+                    st.session_state["auth_user"] = _res["user"]
+                    st.rerun()
+                except RateLimitError as rle:
+                    st.error(str(rle))
+                except AuthError as ae:
+                    st.error(str(ae))
+    st.stop()
+else:
+    st.session_state["auth_user"] = _auth_sess["user"]
 
 # --- SIDEBAR BRANDING & MODE ---
 st.sidebar.markdown("""
@@ -346,11 +405,14 @@ st.sidebar.markdown("<p style='font-size:0.75rem; font-weight:700; color:#94A3B8
 nav_items = [
     ("📊 Command Dashboard", "Dashboard"),
     ("🎥 Video AI & Monitoring", "Live Monitoring"),
+    ("🏗️ Facility & Zone Setup", "Facility Setup"),
     ("📍 Zone Diagnostics", "Zones"),
     ("👮 Guard Deployment", "Guards"),
     ("🚨 Alerts & Incidents", "Alerts"),
+    ("💡 Recommendations", "Recommendations"),
     ("📈 Analytics & Reports", "Analytics"),
-    ("⚙️ System & Facilities", "Settings")
+    ("⚙️ System Settings", "Settings"),
+    ("🏛️ System Overview", "System Overview"),
 ]
 
 for label, page_key in nav_items:
@@ -361,6 +423,14 @@ for label, page_key in nav_items:
         st.rerun()
 
 st.sidebar.markdown("<hr style='border-color: rgba(255,255,255,0.08); margin: 16px 0;'>", unsafe_allow_html=True)
+
+_cur_user = st.session_state.get("auth_user") or {}
+st.sidebar.caption(f"Signed in as: **{_cur_user.get('username', 'Admin')}**")
+if st.sidebar.button("Logout", key="btn_st_logout", use_container_width=True):
+    _auth_service.revoke_session(st.session_state.get("auth_session_id"))
+    st.session_state.pop("auth_session_id", None)
+    st.session_state.pop("auth_user", None)
+    st.rerun()
 
 # Quick System Status Box
 has_video_analysis = st.session_state.video_analysis_result is not None
@@ -392,6 +462,9 @@ if page == "Dashboard":
 elif page == "Live Monitoring":
     from pages.live_monitoring import render_live_monitoring
     render_live_monitoring()
+elif page == "Facility Setup":
+    from pages.facility_setup import render_facility_setup
+    render_facility_setup()
 elif page == "Zones":
     from pages.zones import render_zones
     render_zones()
@@ -401,9 +474,18 @@ elif page == "Guards":
 elif page == "Alerts":
     from pages.alerts import render_alerts
     render_alerts()
+elif page == "Recommendations":
+    from pages.recommendations import render_recommendations
+    render_recommendations()
 elif page == "Analytics":
     from pages.analytics import render_analytics
     render_analytics()
 elif page == "Settings":
     from pages.settings import render_settings
     render_settings()
+elif page == "System Overview":
+    from pages.system_overview import render_system_overview
+    render_system_overview()
+else:
+    from pages.dashboard import render_dashboard
+    render_dashboard()

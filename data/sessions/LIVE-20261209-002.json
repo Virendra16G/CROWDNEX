@@ -1,0 +1,119 @@
+{
+  "summary": {
+    "session_id": "LIVE-20261209-002",
+    "source": "DEMO_SYNTHETIC",
+    "source_type": "DEMO",
+    "start_time": "2026-12-09T16:09:57.600178",
+    "end_time": "2026-12-09T16:09:59.455258",
+    "duration_str": "0m 1s",
+    "duration_seconds": 1,
+    "current_people": 123,
+    "peak_people": 126,
+    "average_people": 120.0,
+    "unique_people": 126,
+    "min_people": 116,
+    "peak_risk": 15.5,
+    "critical_events": 0,
+    "total_alerts": 0,
+    "counterflow_events": 0,
+    "abnormal_events": 0
+  },
+  "timeline": [
+    {
+      "timestamp": 1796812797.6057267,
+      "time_str": "16:09:57",
+      "people": 121,
+      "risk": 15.5
+    },
+    {
+      "timestamp": 1796812797.6918342,
+      "time_str": "16:09:57",
+      "people": 116,
+      "risk": 13.8
+    },
+    {
+      "timestamp": 1796812797.8421848,
+      "time_str": "16:09:57",
+      "people": 122,
+      "risk": 15.0
+    },
+    {
+      "timestamp": 1796812797.9526372,
+      "time_str": "16:09:57",
+      "people": 123,
+      "risk": 13.8
+    },
+    {
+      "timestamp": 1796812798.0652814,
+      "time_str": "16:09:58",
+      "people": 126,
+      "risk": 15.2
+    },
+    {
+      "timestamp": 1796812798.191693,
+      "time_str": "16:09:58",
+      "people": 122,
+      "risk": 14.2
+    },
+    {
+      "timestamp": 1796812798.3160472,
+      "time_str": "16:09:58",
+      "people": 118,
+      "risk": 14.4
+    },
+    {
+      "timestamp": 1796812798.4415548,
+      "time_str": "16:09:58",
+      "people": 118,
+      "risk": 15.0
+    },
+    {
+      "timestamp": 1796812798.5660143,
+      "time_str": "16:09:58",
+      "people": 117,
+      "risk": 14.0
+    },
+    {
+      "timestamp": 1796812798.6775365,
+      "time_str": "16:09:58",
+      "people": 116,
+      "risk": 15.2
+    },
+    {
+      "timestamp": 1796812798.8028123,
+      "time_str": "16:09:58",
+      "people": 119,
+      "risk": 14.5
+    },
+    {
+      "timestamp": 1796812798.9333766,
+      "time_str": "16:09:58",
+      "people": 125,
+      "risk": 14.6
+    },
+    {
+      "timestamp": 1796812799.0587215,
+      "time_str": "16:09:59",
+      "people": 117,
+      "risk": 13.6
+    },
+    {
+      "timestamp": 1796812799.1830366,
+      "time_str": "16:09:59",
+      "people": 116,
+      "risk": 14.9
+    },
+    {
+      "timestamp": 1796812799.3077176,
+      "time_str": "16:09:59",
+      "people": 121,
+      "risk": 14.7
+    },
+    {
+      "timestamp": 1796812799.4164472,
+      "time_str": "16:09:59",
+      "people": 123,
+      "risk": 15.3
+    }
+  ]
+}

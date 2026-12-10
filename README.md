@@ -149,13 +149,26 @@ crowdnex/
 ```bash
 pip install -r requirements.txt
 ```
+*(Note: CrowdNex uses `opencv-python` alongside `ultralytics`; avoid installing `opencv-python-headless` concurrently in the same virtual environment to prevent `cv2` namespace conflicts. Copy `.env.example` to `.env` if customizing environment paths.)*
 
 ### 3. Launch Application
+
+#### Option A — Streamlit Command Center
 ```bash
 streamlit run app.py
 ```
+Opens at `http://localhost:8501`.
 
-The application will open in your default browser at `http://localhost:8501`.
+#### Option B — FastAPI + WebSocket Real-Time Control Center
+```bash
+python -m backend.main
+```
+Opens the real-time HTML/WebSocket control center at `http://localhost:8000` (OpenAPI docs at `http://localhost:8000/docs`).
+
+### 4. Production Deployment Recommendations
+- Run FastAPI behind a reverse proxy (Nginx/Caddy with WebSocket upgrade support) and single-worker Uvicorn (`uvicorn backend.main:app --host 0.0.0.0 --port 8000 --workers 1`) since camera/tracker state is in-process, or externalize state to Redis if scaling horizontally.
+- Use GPU acceleration (`CUDA`) for YOLOv8 when monitoring high-FPS HD streams, and calibrate zone polygons/capacities per camera angle.
+- Keep `DATABASE_PATH` on persistent local storage (SQLite WAL mode is enabled automatically).
 
 ---
 

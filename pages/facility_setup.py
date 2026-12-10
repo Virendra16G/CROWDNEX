@@ -11,8 +11,10 @@ def render_facility_setup():
 
     # --- FACILITY METADATA EDITOR ---
     with st.expander("🏢 **Facility Metadata & Security Guard Pool**", expanded=True):
+        f_types = ["Event Ground", "Stadium", "Transit Hub", "Shopping Mall", "Religious Complex", "Open Ground"]
+        default_type_idx = f_types.index(facility.facility_type) if (facility and facility.facility_type in f_types) else 0
         f_name = st.text_input("Facility Name", value=facility.name if facility else "College Festival Ground")
-        f_type = st.selectbox("Facility Type", ["Event Ground", "Stadium", "Transit Hub", "Shopping Mall", "Religious Complex"], index=0)
+        f_type = st.selectbox("Facility Type", f_types, index=default_type_idx)
         f_guards = st.number_input("Total Available Security Guards", min_value=1, max_value=500, value=facility.total_guards if facility else 20)
 
         if st.button("💾 SAVE FACILITY METADATA", use_container_width=True):
@@ -66,18 +68,25 @@ def render_facility_setup():
 
             submitted = st.form_submit_button("➕ SAVE / UPDATE ZONE")
             if submitted:
-                new_zone = Zone(
-                    id=z_id.strip().upper(),
-                    facility_id="FAC_MAIN",
-                    name=z_name.strip(),
-                    area=float(z_area),
-                    capacity=int(z_capacity),
-                    expected_direction=z_dir,
-                    minimum_guards=int(z_min_guards),
-                    priority=int(z_priority),
-                    x1=float(z_x1), y1=float(z_y1),
-                    x2=float(z_x2), y2=float(z_y2)
-                )
-                db.save_zone(new_zone)
-                st.success(f"Zone {z_id} successfully saved!")
-                st.rerun()
+                clean_id = z_id.strip().upper()
+                clean_name = z_name.strip()
+                if not clean_id or not clean_name:
+                    st.error("Zone ID and Zone Name cannot be empty.")
+                elif float(z_x2) <= float(z_x1) or float(z_y2) <= float(z_y1):
+                    st.error("Bounding rectangle requires X2 > X1 and Y2 > Y1.")
+                else:
+                    new_zone = Zone(
+                        id=clean_id,
+                        facility_id=facility.id if facility else "FAC_MAIN",
+                        name=clean_name,
+                        area=float(z_area),
+                        capacity=int(z_capacity),
+                        expected_direction=z_dir,
+                        minimum_guards=int(z_min_guards),
+                        priority=int(z_priority),
+                        x1=float(z_x1), y1=float(z_y1),
+                        x2=float(z_x2), y2=float(z_y2)
+                    )
+                    db.upsert_zone(new_zone)
+                    st.success(f"Zone {clean_id} successfully saved!")
+                    st.rerun()

@@ -6,6 +6,7 @@ from typing import Optional, Tuple, List, Dict
 import numpy as np
 from src.utils.logger import logger
 
+
 class CameraManager:
     """
     Thread-safe Camera and Video Stream Manager.
@@ -13,8 +14,18 @@ class CameraManager:
     - Bounded frame queue (drops stale frames for true real-time low latency)
     - Supports Physical Webcams (0, 1, 2...), IP Streams (RTSP/HTTP), and Video Files
     - Calculates true Camera Capture FPS and hardware latency
-    - Graceful disconnect/reconnect and error handling
+    - Graceful disconnect with real reconnect (exponential backoff)
+
+    Locking model:
+    - ``self.lock`` (RLock) guards short state updates only.
+    - ``self._op_lock`` (RLock) serialises whole start()/stop() operations so
+      start() while running can safely call stop() (no self-deadlock) and
+      concurrent start/stop calls from several threads are serialised.
+    - Blocking work (thread join, capture release) happens outside ``self.lock``.
     """
+
+    RECONNECT_BACKOFF_START = 0.5
+    RECONNECT_BACKOFF_MAX = 5.0
 
     def __init__(self, max_queue_size: int = 2):
         self.cap: Optional[cv2.VideoCapture] = None
@@ -24,11 +35,13 @@ class CameraManager:
         self.is_paused: bool = False
         self.connection_status: str = "DISCONNECTED"  # CONNECTING, CONNECTED, DISCONNECTED, ERROR
         self.status_message: str = "Camera idle"
-        
+
         self.frame_queue: queue.Queue = queue.Queue(maxsize=max_queue_size)
         self.capture_thread: Optional[threading.Thread] = None
-        self.lock = threading.Lock()
-        
+        self.lock = threading.RLock()
+        self._op_lock = threading.RLock()
+        self._stop_event = threading.Event()
+
         # Performance telemetry
         self.camera_fps: float = 0.0
         self.frame_count: int = 0
@@ -54,171 +67,255 @@ class CameraManager:
                 logger.debug(f"Camera index {i} check error: {e}")
         return available if available else [{"index": 0, "name": "Camera 0 (Default)"}]
 
+    @staticmethod
+    def _open_capture(source: str, source_type: str) -> Optional[cv2.VideoCapture]:
+        """Opens a cv2.VideoCapture for the source; returns None if it cannot be opened."""
+        source = str(source)
+        try:
+            if source_type == "LIVE" and source.isdigit():
+                backend = cv2.CAP_DSHOW if hasattr(cv2, 'CAP_DSHOW') else cv2.CAP_ANY
+                cap = cv2.VideoCapture(int(source), backend)
+            else:
+                cap = cv2.VideoCapture(source)
+        except Exception as e:
+            logger.error(f"VideoCapture open error for {source}: {e}")
+            return None
+        if cap is None:
+            return None
+        if not cap.isOpened():
+            try:
+                cap.release()
+            except Exception:
+                pass
+            return None
+        try:
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        except Exception:
+            pass
+        return cap
+
+    def _set_error(self, message: str) -> Tuple[bool, str]:
+        with self.lock:
+            self.connection_status = "ERROR"
+            self.status_message = message
+            self.is_running = False
+        logger.error(message)
+        return False, message
+
     def start(self, source: str = "0", source_type: str = "LIVE") -> Tuple[bool, str]:
         """
         Starts the continuous frame capture thread.
         source: '0', '1', 'rtsp://...', 'http://...', or file path.
         source_type: 'LIVE' or 'VIDEO'.
+        Safe to call repeatedly: a running stream is stopped first (outside the state lock).
         """
-        with self.lock:
-            if self.is_running:
+        source = str(source)
+        with self._op_lock:
+            # Stop any previous stream first -- no state lock held here.
+            if self.is_running or self.cap is not None or (self.capture_thread and self.capture_thread.is_alive()):
                 self.stop()
 
-            self.connection_status = "CONNECTING"
-            self.status_message = f"Connecting to {source}..."
-            self.source_type = source_type
-            self.source_target = str(source)
-            self.reconnect_attempts = 0
+            if source_type not in ("LIVE", "VIDEO"):
+                return self._set_error("Invalid source type specified.")
 
-        # Attempt to open video capture
-        try:
-            if source_type == "LIVE":
-                if source.isdigit():
-                    # Camera index on Windows works best with DirectShow (CAP_DSHOW) or default
-                    backend = cv2.CAP_DSHOW if hasattr(cv2, 'CAP_DSHOW') else cv2.CAP_ANY
-                    cap = cv2.VideoCapture(int(source), backend)
-                else:
-                    # RTSP or HTTP stream URL
-                    cap = cv2.VideoCapture(source)
-            elif source_type == "VIDEO":
-                cap = cv2.VideoCapture(source)
-            else:
-                self.connection_status = "ERROR"
-                self.status_message = "Invalid source type specified."
-                return False, self.status_message
+            with self.lock:
+                self.connection_status = "CONNECTING"
+                self.status_message = f"Connecting to {source}..."
+                self.source_type = source_type
+                self.source_target = source
+                self.reconnect_attempts = 0
 
-            if not cap.isOpened():
-                cap.release()
-                with self.lock:
-                    self.connection_status = "ERROR"
-                    self.status_message = f"Unable to access camera or stream ({source})."
-                    self.is_running = False
-                logger.error(self.status_message)
-                return False, self.status_message
-
-            # Camera opened successfully!
-            # Optionally configure camera buffer size to 1 for lowest latency
             try:
-                cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-            except Exception:
-                pass
+                cap = self._open_capture(source, source_type)
+                if cap is None:
+                    return self._set_error(f"Unable to access camera or stream ({source}).")
 
-            # Read test frame
-            ret, test_frame = cap.read()
-            if not ret or test_frame is None:
-                cap.release()
-                with self.lock:
-                    self.connection_status = "ERROR"
-                    self.status_message = "Unable to read initial frame from camera."
-                    self.is_running = False
-                return False, self.status_message
+                ret, test_frame = cap.read()
+                if not ret or test_frame is None:
+                    cap.release()
+                    return self._set_error("Unable to read initial frame from camera.")
 
-            h, w = test_frame.shape[:2]
-            with self.lock:
-                self.cap = cap
-                self.raw_frame_shape = (w, h)
-                self.is_running = True
-                self.is_paused = False
-                self.connection_status = "CONNECTED"
-                self.status_message = f"Connected ({w}x{h})"
-                self.frame_count = 0
-                self.fps_start_time = time.time()
-                self.last_frame_time = time.time()
-                # Empty any leftover frames
-                while not self.frame_queue.empty():
+                if source_type == "VIDEO":
+                    # Rewind so the test read does not skip the first frame.
                     try:
-                        self.frame_queue.get_nowait()
-                    except queue.Empty:
-                        break
+                        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                    except Exception:
+                        pass
 
-            # Launch capture worker thread
-            self.capture_thread = threading.Thread(
-                target=self._capture_worker,
-                name="CameraCaptureWorker",
-                daemon=True
-            )
-            self.capture_thread.start()
-            logger.info(f"Camera successfully started on source: {source}")
-            return True, "Connected successfully"
+                h, w = test_frame.shape[:2]
+                stop_event = threading.Event()
+                with self.lock:
+                    self.cap = cap
+                    self._stop_event = stop_event
+                    self.raw_frame_shape = (w, h)
+                    self.is_running = True
+                    self.is_paused = False
+                    self.connection_status = "CONNECTED"
+                    self.status_message = f"Connected ({w}x{h})"
+                    self.frame_count = 0
+                    self.camera_fps = 0.0
+                    self.fps_start_time = time.time()
+                    self.last_frame_time = time.time()
+                    self._drain_queue()
 
-        except Exception as e:
-            with self.lock:
-                self.connection_status = "ERROR"
-                self.status_message = f"Camera initialization failed: {str(e)}"
-                self.is_running = False
-            logger.error(f"Error starting camera: {e}")
-            return False, self.status_message
+                self.capture_thread = threading.Thread(
+                    target=self._capture_worker,
+                    args=(stop_event, cap, source, source_type),
+                    name="CameraCaptureWorker",
+                    daemon=True
+                )
+                self.capture_thread.start()
+                logger.info(f"Camera successfully started on source: {source}")
+                return True, "Connected successfully"
 
-    def _capture_worker(self):
-        """Dedicated background thread reading frames at hardware rate."""
+            except Exception as e:
+                logger.error(f"Error starting camera: {e}")
+                return self._set_error(f"Camera initialization failed: {str(e)}")
+
+    def _drain_queue(self):
+        while True:
+            try:
+                self.frame_queue.get_nowait()
+            except queue.Empty:
+                break
+
+    def _capture_worker(self, stop_event: threading.Event, cap: cv2.VideoCapture,
+                        source: str, source_type: str):
+        """Dedicated background thread reading frames at hardware rate (with reconnect)."""
         fps_counter = 0
         fps_timer = time.time()
-        
-        # Pacing for video files to mimic real-time playback
-        video_fps = 30.0
-        if self.source_type == "VIDEO" and self.cap:
-            v_fps = self.cap.get(cv2.CAP_PROP_FPS)
-            if v_fps and v_fps > 0:
-                video_fps = v_fps
-        frame_interval = 1.0 / max(1.0, video_fps)
 
-        while self.is_running:
+        video_fps = 30.0
+        if source_type == "VIDEO":
+            try:
+                v_fps = cap.get(cv2.CAP_PROP_FPS)
+                if v_fps and v_fps > 0:
+                    video_fps = v_fps
+            except Exception:
+                pass
+        frame_interval = 1.0 / max(1.0, video_fps)
+        failed_rewind = False
+
+        while not stop_event.is_set():
             if self.is_paused:
-                time.sleep(0.05)
+                stop_event.wait(0.05)
                 continue
 
             start_t = time.time()
 
-            if self.cap is None or not self.cap.isOpened():
-                time.sleep(0.1)
-                continue
-
-            ret, frame = self.cap.read()
+            try:
+                ret, frame = cap.read() if cap is not None and cap.isOpened() else (False, None)
+            except Exception as e:
+                logger.warning(f"Camera read error: {e}")
+                ret, frame = False, None
 
             if not ret or frame is None:
-                if self.source_type == "VIDEO":
-                    # Loop video or notify end
+                if source_type == "VIDEO" and not failed_rewind:
                     logger.info("Video reached end of file. Rewinding...")
-                    self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                    time.sleep(0.05)
-                    continue
-                else:
-                    logger.warning("Camera frame read failed. Attempting reconnect...")
-                    with self.lock:
-                        self.connection_status = "DISCONNECTED"
-                        self.status_message = "Camera disconnected."
-                    time.sleep(0.5)
+                    try:
+                        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                    except Exception:
+                        pass
+                    failed_rewind = True
+                    stop_event.wait(0.05)
                     continue
 
+                # Real reconnect with exponential backoff.
+                cap = self._reconnect(stop_event, cap, source, source_type)
+                failed_rewind = False
+                if cap is None:  # stop requested
+                    break
+                continue
+
+            failed_rewind = False
             now = time.time()
-            self.capture_latency_ms = (now - start_t) * 1000.0
-            self.last_frame_time = now
+            with self.lock:
+                self.capture_latency_ms = (now - start_t) * 1000.0
+                self.last_frame_time = now
+                self.frame_count += 1
+                self.reconnect_attempts = 0
+                if self.connection_status != "CONNECTED":
+                    self.connection_status = "CONNECTED"
 
-            # FPS calculation
             fps_counter += 1
             if now - fps_timer >= 1.0:
                 self.camera_fps = round(fps_counter / (now - fps_timer), 1)
                 fps_counter = 0
                 fps_timer = now
 
-            # Put frame in bounded queue (drop oldest frame if full to prevent lag)
+            # Bounded queue: drop oldest frame if full to prevent lag
             if self.frame_queue.full():
                 try:
                     self.frame_queue.get_nowait()
                 except queue.Empty:
                     pass
-
             try:
                 self.frame_queue.put_nowait((frame, now))
             except queue.Full:
                 pass
 
-            # Pacing for video file playback
-            if self.source_type == "VIDEO":
-                elapsed = time.time() - start_t
-                sleep_t = frame_interval - elapsed
+            if source_type == "VIDEO":
+                sleep_t = frame_interval - (time.time() - start_t)
                 if sleep_t > 0:
-                    time.sleep(sleep_t)
+                    stop_event.wait(sleep_t)
+
+    def _reconnect(self, stop_event: threading.Event, old_cap, source: str, source_type: str):
+        """Releases the dead capture and reopens it with backoff. Returns the new cap,
+        or None if stop was requested."""
+        with self.lock:
+            self.connection_status = "DISCONNECTED"
+            self.status_message = "Camera disconnected. Reconnecting..."
+        logger.warning("Camera frame read failed. Attempting reconnect...")
+        try:
+            if old_cap is not None:
+                old_cap.release()
+        except Exception:
+            pass
+
+        backoff = self.RECONNECT_BACKOFF_START
+        while not stop_event.is_set():
+            with self.lock:
+                self.reconnect_attempts += 1
+                self.status_message = f"Reconnecting (attempt {self.reconnect_attempts})..."
+            new_cap = self._open_capture(source, source_type)
+            if new_cap is not None:
+                if stop_event.is_set():
+                    new_cap.release()
+                    return None
+                ok, probe_frame = False, None
+                try:
+                    ok, probe_frame = new_cap.read()
+                except Exception:
+                    ok, probe_frame = False, None
+                if ok and probe_frame is not None:
+                    if source_type == "VIDEO":
+                        try:
+                            new_cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                        except Exception:
+                            pass
+                    else:
+                        if self.frame_queue.full():
+                            try:
+                                self.frame_queue.get_nowait()
+                            except queue.Empty:
+                                pass
+                        try:
+                            self.frame_queue.put_nowait((probe_frame, time.time()))
+                        except queue.Full:
+                            pass
+                    with self.lock:
+                        self.cap = new_cap
+                        self.connection_status = "CONNECTED"
+                        self.status_message = "Reconnected"
+                    logger.info("Camera reconnected.")
+                    return new_cap
+                try:
+                    new_cap.release()
+                except Exception:
+                    pass
+            stop_event.wait(backoff)
+            backoff = min(self.RECONNECT_BACKOFF_MAX, backoff * 2.0)
+        return None
 
     def get_latest_frame(self) -> Optional[Tuple[np.ndarray, float]]:
         """Retrieves the latest captured frame and timestamp, non-blocking."""
@@ -237,42 +334,45 @@ class CameraManager:
 
     def stop(self):
         """Stops capture thread and cleanly releases hardware resources."""
-        with self.lock:
-            self.is_running = False
-            self.is_paused = False
-            self.connection_status = "STOPPED"
-            self.status_message = "Camera stopped."
+        with self._op_lock:
+            with self.lock:
+                self.is_running = False
+                self.is_paused = False
+                self.connection_status = "STOPPED"
+                self.status_message = "Camera stopped."
+                stop_event = self._stop_event
+                thread = self.capture_thread
+            stop_event.set()
 
-        if self.capture_thread and self.capture_thread.is_alive():
-            self.capture_thread.join(timeout=1.5)
+            # Join outside the state lock.
+            if thread and thread.is_alive() and thread is not threading.current_thread():
+                thread.join(timeout=3.0)
 
-        with self.lock:
-            if self.cap is not None:
+            with self.lock:
+                cap = self.cap
+                self.cap = None
+                self.capture_thread = None
+                self._drain_queue()
+                self.camera_fps = 0.0
+            if cap is not None:
                 try:
-                    self.cap.release()
+                    cap.release()
                 except Exception as e:
                     logger.warning(f"Error releasing camera: {e}")
-                self.cap = None
-
-            # Empty queue
-            while not self.frame_queue.empty():
-                try:
-                    self.frame_queue.get_nowait()
-                except queue.Empty:
-                    break
 
         logger.info("Camera successfully stopped and released.")
 
     def get_status(self) -> Dict:
         """Returns snapshot of current camera status."""
-        return {
-            "is_running": self.is_running,
-            "is_paused": self.is_paused,
-            "connection_status": self.connection_status,
-            "status_message": self.status_message,
-            "source_type": self.source_type,
-            "source_target": self.source_target,
-            "camera_fps": self.camera_fps,
-            "latency_ms": round(self.capture_latency_ms, 1),
-            "resolution": f"{self.raw_frame_shape[0]}x{self.raw_frame_shape[1]}" if self.raw_frame_shape[0] > 0 else "N/A"
-        }
+        with self.lock:
+            return {
+                "is_running": self.is_running,
+                "is_paused": self.is_paused,
+                "connection_status": self.connection_status,
+                "status_message": self.status_message,
+                "source_type": self.source_type,
+                "source_target": self.source_target,
+                "camera_fps": self.camera_fps,
+                "latency_ms": round(self.capture_latency_ms, 1),
+                "resolution": f"{self.raw_frame_shape[0]}x{self.raw_frame_shape[1]}" if self.raw_frame_shape[0] > 0 else "N/A"
+            }

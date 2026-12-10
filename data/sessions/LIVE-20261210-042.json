@@ -1,0 +1,29 @@
+{
+  "summary": {
+    "session_id": "LIVE-20261210-042",
+    "source": "DEMO_SYNTHETIC",
+    "source_type": "DEMO",
+    "start_time": "2026-12-10T22:58:01.481328",
+    "end_time": "2026-12-10T22:58:01.777544",
+    "duration_str": "0m 0s",
+    "duration_seconds": 0,
+    "current_people": 55,
+    "peak_people": 55,
+    "average_people": 55.0,
+    "unique_people": 55,
+    "min_people": 55,
+    "peak_risk": 13.9,
+    "critical_events": 0,
+    "total_alerts": 0,
+    "counterflow_events": 0,
+    "abnormal_events": 0
+  },
+  "timeline": [
+    {
+      "timestamp": 1796923681.7148793,
+      "time_str": "22:58:01",
+      "people": 55,
+      "risk": 13.9
+    }
+  ]
+}

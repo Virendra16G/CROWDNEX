@@ -31,14 +31,26 @@ def render_zones():
     # If in VIDEO mode and video telemetry is loaded
     if mode == "VIDEO" and video_res and video_res.get("zone_telemetry"):
         z_telemetry = video_res["zone_telemetry"]
-        zone_names = [z["zone_name"] for z in z_telemetry]
-        
-        selected_zone_name = st.selectbox("Select Target Sector to Inspect:", zone_names, index=0)
-        z = next((item for item in z_telemetry if item["zone_name"] == selected_zone_name), z_telemetry[0])
+        zone_ids = [z.get("zone_id") or z.get("id") or f"ZONE_{idx+1}" for idx, z in enumerate(z_telemetry)]
+        zone_labels = {
+            (z.get("zone_id") or z.get("id") or f"ZONE_{idx+1}"): f"{z.get('zone_name', 'Sector')} ({z.get('zone_id') or z.get('id') or f'ZONE_{idx+1}'})"
+            for idx, z in enumerate(z_telemetry)
+        }
 
-        p_cnt = z.get("peak_people", 0)
-        cap = z.get("capacity", 100)
-        utilization = z.get("peak_utilization", 0.0)
+        selected_zone_id = st.selectbox(
+            "Select Target Sector to Inspect:",
+            zone_ids,
+            index=0,
+            format_func=lambda zid: zone_labels.get(zid, zid),
+        )
+        z = next(
+            (item for item in z_telemetry if (item.get("zone_id") or item.get("id")) == selected_zone_id),
+            z_telemetry[0],
+        )
+
+        p_cnt = z.get("peak_people", z.get("people_count", 0))
+        cap = max(0, int(z.get("capacity", 100)))
+        utilization = z.get("peak_utilization", z.get("utilization", 0.0))
         density = z.get("density_ppm2", 0.0)
         r_score = z.get("risk_score", 0.0)
         r_level = z.get("risk_level", "SAFE")

@@ -1,4 +1,5 @@
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
+from core.config import load_settings, normalize_weights
 from src.database.models import RiskRecord
 from src.risk.risk_rules import (
     compute_density_score,
@@ -15,25 +16,31 @@ class RiskEngine:
     counter-flow ratio, and acoustic intensity into a unified explainable risk score.
     """
 
-    def __init__(self, weights: Dict[str, float] = None, thresholds: Dict[str, float] = None):
-        self.weights = weights or {
-            "density": 0.30,
-            "density_change": 0.20,
-            "movement": 0.20,
-            "counterflow": 0.20,
-            "audio": 0.10
-        }
-        self.thresholds = thresholds or {
-            "safe": 25.0,
-            "warning": 50.0,
-            "high_risk": 75.0
+    def __init__(self, weights: Optional[Dict[str, float]] = None,
+                 thresholds: Optional[Dict[str, float]] = None):
+        settings = None
+        if weights is None or thresholds is None:
+            settings = load_settings()
+        # Weights always normalised to sum to 1.0
+        self.weights = normalize_weights(weights if weights is not None else settings["weights"])
+        if thresholds is not None:
+            self.thresholds = self._parse_thresholds(thresholds)
+        else:
+            self.thresholds = self._parse_thresholds(settings["risk"])
+
+    @staticmethod
+    def _parse_thresholds(th: Dict[str, float]) -> Dict[str, float]:
+        return {
+            "safe": float(th.get("safe", th.get("safe_threshold", 25.0))),
+            "warning": float(th.get("warning", th.get("warning_threshold", 50.0))),
+            "high_risk": float(th.get("high_risk", th.get("high_risk_threshold", 75.0))),
         }
 
     def update_weights(self, new_weights: Dict[str, float]):
-        self.weights = new_weights
+        self.weights = normalize_weights(new_weights)
 
     def update_thresholds(self, new_thresholds: Dict[str, float]):
-        self.thresholds = new_thresholds
+        self.thresholds = self._parse_thresholds(new_thresholds)
 
     def classify_risk_level(self, risk_score: float) -> str:
         if risk_score < self.thresholds["safe"]:

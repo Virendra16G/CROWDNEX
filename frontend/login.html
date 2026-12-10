@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CrowdNex — Authorized Admin Sign In</title>
+    <script>
+        (function () {
+            var saved = "dark";
+            try {
+                var stored = localStorage.getItem("crowdnex-theme");
+                if (stored === "light" || stored === "dark") saved = stored;
+            } catch (e) {}
+            document.documentElement.setAttribute("data-theme", saved);
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/style.css?v=20261210a">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .login-shell {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.14), transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(124, 58, 237, 0.10), transparent 45%),
+                        var(--bg-canvas);
+        }
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 32px 28px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+        }
+        .login-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .login-field {
+            margin-bottom: 16px;
+        }
+        .login-field label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+        .password-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .password-wrap input {
+            width: 100%;
+            padding-right: 68px;
+        }
+        .pw-toggle-btn {
+            position: absolute;
+            right: 8px;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .pw-toggle-btn:hover {
+            color: var(--text-main);
+            border-color: var(--accent-glow);
+        }
+        .login-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+        .login-error {
+            display: none;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: var(--tone-rose);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .login-footer-note {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <main class="login-shell">
+        <section class="login-card" aria-labelledby="loginHeading">
+            <div class="login-brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <circle cx="12" cy="11" r="2.5"/>
+                    </svg>
+                </div>
+                <div class="brand-wordmark">
+                    <strong style="font-size:1.2rem;">CrowdNex</strong>
+                    <span>Authorized Command Center</span>
+                </div>
+            </div>
+
+            <h1 id="loginHeading" style="font-size:1.15rem; margin:0 0 6px 0; color:var(--text-main);">Administrator Login</h1>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin:0 0 20px 0;">Sign in with your pre-authorized administrator credentials.</p>
+
+            <div id="loginErrorBox" class="login-error" role="alert"></div>
+
+            <form id="loginForm" autocomplete="on" novalidate>
+                <div class="login-field">
+                    <label for="loginIdentifier">Username or Email</label>
+                    <input type="text" id="loginIdentifier" name="identifier" class="form-input" style="width:100%;" placeholder="admin or admin@crowdnex.local" required autocomplete="username">
+                </div>
+
+                <div class="login-field">
+                    <label for="loginPassword">Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="loginPassword" name="password" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+                        <button type="button" id="togglePasswordBtn" class="pw-toggle-btn" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+
+                <div class="login-options">
+                    <label style="display:flex; align-items:center; gap:7px; cursor:pointer;">
+                        <input type="checkbox" id="loginRememberMe" name="remember_me">
+                        <span>Remember me (7 days)</span>
+                    </label>
+                </div>
+
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; justify-content:center; padding:10px 16px; font-weight:700;">
+                    Sign In to Dashboard
+                </button>
+            </form>
+
+            <div class="login-footer-note">
+                Restricted access. Accounts are provisioned exclusively by system administrators.
+            </div>
+        </section>
+    </main>
+    <script src="/static/login.js?v=20261210a"></script>
+</body>
+</html>

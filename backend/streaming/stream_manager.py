@@ -6,6 +6,7 @@ from typing import List, Dict, Optional, Tuple
 import numpy as np
 from backend.tracking.tracker import TrackedPerson
 from backend.zones.zone_manager import FacilityZone
+from backend.analytics.heatmap import render_heatmap_frame_overlay
 from src.utils.logger import logger
 
 class StreamManager:
@@ -21,20 +22,36 @@ class StreamManager:
 
     def __init__(self):
         self.latest_jpeg: Optional[bytes] = None
-        self.lock = threading.Lock()
-        
+        self.lock = threading.RLock()
+        self.show_heatmap: bool = False
+
         # Recording state
         self.is_recording: bool = False
         self.video_writer: Optional[cv2.VideoWriter] = None
         self.recording_path: Optional[str] = None
+        self.record_width: int = 640
+        self.record_height: int = 480
+        self.record_size: Tuple[int, int] = (640, 480)
+
+    def clear_frame(self):
+        """Drops the cached JPEG so the MJPEG feed shows the 'CAMERA OFFLINE' standby frame."""
+        with self.lock:
+            self.latest_jpeg = None
+
+    def clear_latest(self):
+        """Alias for clear_frame()."""
+        self.clear_frame()
 
     def start_recording(self, output_path: str, width: int = 640, height: int = 480, fps: float = 20.0):
         with self.lock:
             if self.is_recording:
                 return
             try:
+                self.record_width = int(width)
+                self.record_height = int(height)
+                self.record_size = (self.record_width, self.record_height)
                 fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-                self.video_writer = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+                self.video_writer = cv2.VideoWriter(output_path, fourcc, fps, (self.record_width, self.record_height))
                 self.recording_path = output_path
                 self.is_recording = True
                 logger.info(f"Started video recording to {output_path}")
@@ -64,11 +81,19 @@ class StreamManager:
         inference_fps: float,
         latency_ms: float,
         mode_label: str = "LIVE CAMERA",
-        device: str = "CPU"
+        device: str = "CPU",
+        show_heatmap: Optional[bool] = None,
     ) -> bytes:
         """Draws all annotations and updates the latest JPEG buffer."""
         h, w = frame.shape[:2]
         annotated = frame.copy()
+
+        # Optional spatial crowd heatmap overlay (off by default to preserve baseline visual behavior)
+        use_heatmap = self.show_heatmap if show_heatmap is None else bool(show_heatmap)
+        if use_heatmap:
+            annotated = render_heatmap_frame_overlay(
+                annotated, tracks=tracks, zones=zones, zone_evals=zone_evals
+            )
 
         # 1. Draw Zones (semi-transparent filled overlay & boundary)
         overlay = annotated.copy()
@@ -141,11 +166,12 @@ class StreamManager:
             cv2.rectangle(annotated, (bx1, by1), (bx2, by2), box_color, 2)
 
             # ID & Direction Badge
+            t_dir = getattr(t, "direction", "STATIONARY")
             dir_arrow = ""
-            if t.direction == "RIGHT": dir_arrow = " ->"
-            elif t.direction == "LEFT": dir_arrow = " <-"
-            elif t.direction == "UP": dir_arrow = " ^"
-            elif t.direction == "DOWN": dir_arrow = " v"
+            if t_dir == "RIGHT": dir_arrow = " ->"
+            elif t_dir == "LEFT": dir_arrow = " <-"
+            elif t_dir == "UP": dir_arrow = " ^"
+            elif t_dir == "DOWN": dir_arrow = " v"
 
             id_tag = f"Person #{t.track_id}{dir_arrow}"
             (itw, ith), _ = cv2.getTextSize(id_tag, cv2.FONT_HERSHEY_SIMPLEX, 0.42, 1)
@@ -156,11 +182,11 @@ class StreamManager:
             cx, cy = int(t.current_position[0]), int(t.current_position[1])
             cv2.circle(annotated, (cx, cy), 3, (0, 255, 255), -1)
 
-            # Movement arrow
-            if t.speed > 15.0 and len(t.history) >= 2:
-                # Arrow from previous position
+            # Movement arrow (works for both backend TrackedPerson with .history and demo TrackedPerson without .history)
+            t_hist = getattr(t, "history", None)
+            has_prev = (t_hist is not None and len(t_hist) >= 2) or (t_hist is None and getattr(t, "previous_position", None) is not None)
+            if getattr(t, "speed", 0.0) > 10.0 and has_prev:
                 px, py = int(t.previous_position[0]), int(t.previous_position[1])
-                # Scale vector for clear visual direction
                 dx = cx - px
                 dy = cy - py
                 mag = math.sqrt(dx*dx + dy*dy)
@@ -182,13 +208,17 @@ class StreamManager:
             cv2.circle(annotated, (w - 30, 18), 7, (0, 0, 255), -1)
             cv2.putText(annotated, "REC", (w - 70, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 255), 1)
 
-            # Write to video file
+            # Write to video file (resize to the writer's fixed size or frames are dropped silently)
             with self.lock:
                 if self.video_writer is not None:
                     try:
-                        self.video_writer.write(annotated)
-                    except Exception:
-                        pass
+                        rec_w, rec_h = int(self.record_width), int(self.record_height)
+                        out_frame = annotated
+                        if (w, h) != (rec_w, rec_h):
+                            out_frame = cv2.resize(annotated, (rec_w, rec_h))
+                        self.video_writer.write(out_frame)
+                    except Exception as e:
+                        logger.debug(f"Recording write failed: {e}")
 
         # Encode to JPEG
         ret, jpeg = cv2.imencode('.jpg', annotated, [cv2.IMWRITE_JPEG_QUALITY, 80])

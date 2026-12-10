@@ -138,50 +138,57 @@ class RealtimeRecommendationEngine:
             zid = z.get("zone_id", "ZONE")
             zname = z.get("zone_name", zid)
             lvl = z.get("risk_level", "SAFE")
-            score = z.get("risk_score", 0.0)
-            den_score = z.get("density_score", 0.0)
-            cf_score = z.get("counterflow_score", 0.0)
-            rate_score = z.get("density_change_score", 0.0)
-            ab_score = z.get("abnormal_score", 0.0)
-            aud_score = z.get("audio_score", 0.0)
+            score = float(z.get("risk_score", 0.0) or 0.0)
+            den_score = float(z.get("density_score", 0.0) or 0.0)
+            util_pct = float(z.get("utilization", z.get("peak_utilization", den_score)) or 0.0)
+            cf_score = float(z.get("counterflow_score", 0.0) or 0.0)
+            cf_ratio = z.get("counterflow_ratio")
+            cf_pct = float(cf_ratio) * 100.0 if cf_ratio is not None else cf_score
+            rate_score = float(z.get("density_change_score", 0.0) or 0.0)
+            ab_score = float(
+                z.get("abnormal_movement_score")
+                if z.get("abnormal_movement_score") is not None
+                else z.get("abnormal_score", 0.0)
+            )
+            aud_score = float(z.get("audio_score", 0.0) or 0.0)
             exp_dir = z.get("expected_direction", "designated pathway")
 
-            if lvl == "CRITICAL" or den_score >= 85.0:
+            if lvl == "CRITICAL" or util_pct >= 85.0 or den_score >= 85.0:
                 act = {
                     "id": rec_id,
                     "priority": "IMMEDIATE",
                     "action": f"Deploy Emergency Guards to {zname}",
                     "zone": zname,
                     "zone_id": zid,
-                    "reason": f"Critical threshold reached ({score:.0f}/100, {den_score:.0f}% capacity utilization)."
+                    "reason": f"Critical threshold reached ({score:.0f}/100, {util_pct:.0f}% capacity utilization)."
                 }
                 immediate.append(act)
                 if top_action is None:
                     top_action = act
                 rec_id += 1
 
-            elif lvl == "HIGH RISK" or den_score >= 65.0:
+            elif lvl == "HIGH RISK" or util_pct >= 65.0 or den_score >= 65.0:
                 act = {
                     "id": rec_id,
                     "priority": "HIGH PRIORITY",
                     "action": f"Throttle Inflow & Open Bypass for {zname}",
                     "zone": zname,
                     "zone_id": zid,
-                    "reason": f"High crowd concentration detected ({den_score:.0f}% capacity reached)."
+                    "reason": f"High crowd concentration detected ({util_pct:.0f}% capacity reached)."
                 }
-                high_priority_actions_append = high_priority.append(act)
+                high_priority.append(act)
                 if top_action is None:
                     top_action = act
                 rec_id += 1
 
-            if cf_score >= 35.0:
+            if cf_score >= 35.0 or cf_pct >= 20.0:
                 high_priority.append({
                     "id": rec_id,
                     "priority": "HIGH PRIORITY",
                     "action": f"Station Marshals to Guide Flow in {zname}",
                     "zone": zname,
                     "zone_id": zid,
-                    "reason": f"Opposing traffic detected ({cf_score:.0f}% counter-flow). Guide pedestrians toward {exp_dir}."
+                    "reason": f"Opposing traffic detected ({cf_pct:.0f}% counter-flow). Guide pedestrians toward {exp_dir}."
                 })
                 rec_id += 1
 
@@ -192,7 +199,7 @@ class RealtimeRecommendationEngine:
                     "action": f"Investigate Movement Turbulence in {zname}",
                     "zone": zname,
                     "zone_id": zid,
-                    "reason": "Sudden speed variance or directional turbulence observed."
+                    "reason": f"Sudden speed variance or directional turbulence observed (score {ab_score:.0f}/100)."
                 })
                 rec_id += 1
 
@@ -203,7 +210,18 @@ class RealtimeRecommendationEngine:
                     "action": f"Pre-Position Perimeter Guards at {zname}",
                     "zone": zname,
                     "zone_id": zid,
-                    "reason": f"Rapid crowd growth rate detected in {zname}."
+                    "reason": f"Rapid crowd growth rate detected in {zname} (influx score {rate_score:.0f}/100)."
+                })
+                rec_id += 1
+
+            if aud_score >= 70.0:
+                high_priority.append({
+                    "id": rec_id,
+                    "priority": "HIGH PRIORITY",
+                    "action": f"Verify Acoustic Surge / Panic Alert in {zname}",
+                    "zone": zname,
+                    "zone_id": zid,
+                    "reason": f"Elevated sound intensity detected (audio score {aud_score:.0f}/100)."
                 })
                 rec_id += 1
 

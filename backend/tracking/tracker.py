@@ -2,6 +2,7 @@ import math
 import time
 from typing import List, Tuple, Dict, Optional
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 from backend.detection.yolo_detector import DetectionBox
 
 class TrackedPerson:
@@ -102,17 +103,25 @@ class RealtimeTracker:
     Maintains persistent track IDs, position history, velocity vectors, and directions.
     """
 
-    def __init__(self, max_disappeared: int = 15, max_distance: float = 90.0, iou_threshold: float = 0.25):
+    # Largest factor by which the association gate may grow for sparse sampling.
+    MAX_DISTANCE_SCALE: float = 6.0
+
+    def __init__(self, max_disappeared: int = 15, max_distance: float = 90.0, iou_threshold: float = 0.25,
+                 ref_dt: float = 0.1):
         self.next_id: int = 1
         self.tracks: Dict[int, TrackedPerson] = {}
         self.max_disappeared: int = max_disappeared
         self.max_distance: float = max_distance
         self.iou_threshold: float = iou_threshold
+        # Frame interval for which `max_distance` is calibrated.
+        self.ref_dt: float = max(1e-3, ref_dt)
+        self._last_timestamp: Optional[float] = None
 
     def reset(self):
         """Cleanly releases all tracks."""
         self.tracks.clear()
         self.next_id = 1
+        self._last_timestamp = None
 
     @staticmethod
     def _compute_iou(boxA: Tuple[float, float, float, float], boxB: Tuple[float, float, float, float]) -> float:
@@ -128,97 +137,76 @@ class RealtimeTracker:
         iou = interArea / float(boxAArea + boxBArea - interArea)
         return float(iou)
 
-    def update(self, detections: List[DetectionBox], timestamp: Optional[float] = None) -> List[TrackedPerson]:
+    def gate_for(self, dt: float) -> float:
+        """Max association distance for a time gap `dt` (seconds)."""
+        scale = min(self.MAX_DISTANCE_SCALE, max(1.0, dt / self.ref_dt))
+        return self.max_distance * scale
+
+    def _new_track(self, det: DetectionBox, timestamp: float) -> int:
+        self.tracks[self.next_id] = TrackedPerson(
+            track_id=self.next_id, center_x=det.center_x, center_y=det.center_y,
+            bbox=det.bounding_box, timestamp=timestamp)
+        self.next_id += 1
+        return self.next_id - 1
+
+    def _visible(self) -> List[TrackedPerson]:
+        return [t for t in self.tracks.values() if t.disappeared_count == 0]
+
+    def update(self, detections: List[DetectionBox], timestamp: Optional[float] = None,
+               dt: Optional[float] = None) -> List[TrackedPerson]:
+        """Associate detections with tracks (Hungarian, gated).
+
+        timestamp: frame time in seconds (video: frame_idx / fps). dt: explicit
+        gap since previous update; used if timestamp is None. Only tracks seen in
+        THIS update (disappeared_count == 0) are returned; lost tracks are kept
+        internally so they can be re-associated.
+        """
         if timestamp is None:
-            timestamp = time.time()
+            if dt is not None:
+                timestamp = (self._last_timestamp if self._last_timestamp is not None else 0.0) + dt
+            else:
+                timestamp = time.time()
+        self._last_timestamp = timestamp
+        detections = list(detections or [])
 
-        # Handle empty detections
-        if not detections:
-            to_remove = []
-            for tid, track in self.tracks.items():
-                track.disappeared_count += 1
-                if track.disappeared_count > self.max_disappeared:
-                    to_remove.append(tid)
-            for tid in to_remove:
-                del self.tracks[tid]
-            return list(self.tracks.values())
-
-        # Handle no active tracks
-        if not self.tracks:
-            for det in detections:
-                new_track = TrackedPerson(
-                    track_id=self.next_id,
-                    center_x=det.center_x,
-                    center_y=det.center_y,
-                    bbox=det.bounding_box,
-                    timestamp=timestamp
-                )
-                self.tracks[self.next_id] = new_track
-                self.next_id += 1
-            return list(self.tracks.values())
-
-        track_ids = list(self.tracks.keys())
-        track_list = [self.tracks[tid] for tid in track_ids]
-
-        # Calculate cost matrix: combination of IoU and centroid Euclidean distance
-        num_tracks = len(track_ids)
-        num_dets = len(detections)
-        cost_matrix = np.zeros((num_tracks, num_dets), dtype=np.float32)
-
-        for i, track in enumerate(track_list):
-            for j, det in enumerate(detections):
-                iou = self._compute_iou(track.bounding_box, det.bounding_box)
-                dist = math.sqrt((track.current_position[0] - det.center_x) ** 2 +
-                                 (track.current_position[1] - det.center_y) ** 2)
-                # Cost is low when IoU is high or dist is low
-                cost = (1.0 - iou) * 0.6 + min(1.0, dist / self.max_distance) * 0.4
-                cost_matrix[i, j] = cost
-
-        # Greedy matching
         matched_tracks = set()
         matched_dets = set()
 
-        rows = cost_matrix.min(axis=1).argsort()
-        cols = cost_matrix.argmin(axis=1)[rows]
+        if detections and self.tracks:
+            track_ids = list(self.tracks.keys())
+            BIG = 1e6
+            cost = np.full((len(track_ids), len(detections)), BIG, dtype=np.float64)
+            for i, tid in enumerate(track_ids):
+                tr = self.tracks[tid]
+                gap = max(0.0, timestamp - tr.last_updated)
+                gate = self.gate_for(gap)
+                for j, det in enumerate(detections):
+                    dist = math.hypot(tr.current_position[0] - det.center_x, tr.current_position[1] - det.center_y)
+                    iou = self._compute_iou(tr.bounding_box, det.bounding_box)
+                    if dist > gate and iou < 0.1:
+                        continue
+                    cost[i, j] = (1.0 - iou) * 0.6 + min(1.0, dist / gate) * 0.4
+            rows, cols = linear_sum_assignment(cost)
+            for r, c in zip(rows, cols):
+                if cost[r, c] >= BIG:
+                    continue
+                det = detections[c]
+                self.tracks[track_ids[r]].update(det.center_x, det.center_y, det.bounding_box, timestamp)
+                matched_tracks.add(track_ids[r])
+                matched_dets.add(c)
 
-        for r, c in zip(rows, cols):
-            if r in matched_tracks or c in matched_dets:
-                continue
-
-            tid = track_ids[r]
-            det = detections[c]
-            dist = math.sqrt((track_list[r].current_position[0] - det.center_x) ** 2 +
-                             (track_list[r].current_position[1] - det.center_y) ** 2)
-
-            if dist > self.max_distance and self._compute_iou(track_list[r].bounding_box, det.bounding_box) < 0.1:
-                continue
-
-            self.tracks[tid].update(det.center_x, det.center_y, det.bounding_box, timestamp)
-            matched_tracks.add(r)
-            matched_dets.add(c)
-
-        # Register unmatched detections
         for j, det in enumerate(detections):
             if j not in matched_dets:
-                new_track = TrackedPerson(
-                    track_id=self.next_id,
-                    center_x=det.center_x,
-                    center_y=det.center_y,
-                    bbox=det.bounding_box,
-                    timestamp=timestamp
-                )
-                self.tracks[self.next_id] = new_track
-                self.next_id += 1
+                matched_tracks.add(self._new_track(det, timestamp))
 
-        # Increment disappeared for unmatched tracks
         to_remove = []
-        for i, tid in enumerate(track_ids):
-            if i not in matched_tracks:
-                self.tracks[tid].disappeared_count += 1
-                if self.tracks[tid].disappeared_count > self.max_disappeared:
-                    to_remove.append(tid)
-
+        for tid, tr in self.tracks.items():
+            if tid in matched_tracks:
+                continue
+            tr.disappeared_count += 1
+            if tr.disappeared_count > self.max_disappeared:
+                to_remove.append(tid)
         for tid in to_remove:
             del self.tracks[tid]
 
-        return list(self.tracks.values())
+        return self._visible()

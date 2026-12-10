@@ -1,18 +1,17 @@
 import numpy as np
+from core.audio_utils import compute_rms, rms_to_decibels
 from src.utils.logger import logger
 
+
 def extract_rms_energy(audio_data: np.ndarray) -> float:
-    """Calculates Root-Mean-Square (RMS) energy of an audio buffer."""
-    if audio_data is None or len(audio_data) == 0:
-        return 0.0
-    return float(np.sqrt(np.mean(audio_data ** 2)))
+    """Calculates overflow-safe Root-Mean-Square (RMS) energy of an audio buffer."""
+    return compute_rms(audio_data)
+
 
 def extract_decibel_level(rms: float) -> float:
     """Converts RMS energy value to dB scale relative to 1.0 peak."""
-    if rms <= 0:
-        return 0.0
-    db = 20 * np.log10(rms) + 100  # Shifted dB scale (0 to ~100 dB)
-    return max(0.0, float(db))
+    return rms_to_decibels(rms, ref_offset_db=100.0)
+
 
 def extract_librosa_features(file_path: str) -> dict:
     """Extracts acoustic features from an audio file using Librosa."""
@@ -26,7 +25,7 @@ def extract_librosa_features(file_path: str) -> dict:
             "rms": rms,
             "decibels": extract_decibel_level(rms),
             "spectral_centroid": centroid,
-            "spectral_bandwidth": bandwidth
+            "spectral_bandwidth": bandwidth,
         }
     except Exception as e:
         logger.warning(f"Librosa audio feature extraction error: {e}")
@@ -34,5 +33,5 @@ def extract_librosa_features(file_path: str) -> dict:
             "rms": 0.0,
             "decibels": 0.0,
             "spectral_centroid": 0.0,
-            "spectral_bandwidth": 0.0
+            "spectral_bandwidth": 0.0,
         }

@@ -101,7 +101,8 @@ class ZoneDiscoverer:
             centers=all_centers,
             frame_w=frame_w,
             frame_h=frame_h,
-            total_people=detected_people_count
+            total_people=detected_people_count,
+            num_samples=max(1, len(sampled_frames)),
         )
 
         # Encode snapshot of best frame with zone overlays as preview
@@ -122,13 +123,15 @@ class ZoneDiscoverer:
         centers: List[List[float]],
         frame_w: int,
         frame_h: int,
-        total_people: int
+        total_people: int,
+        num_samples: int = 1,
     ) -> List[Dict]:
         """
-        Dynamically clusters detected person coordinates into natural crowd zones.
-        Determines the appropriate number of zones (2 to 6) based on spatial spread.
+        Dynamically clusters detected person coordinates into non-overlapping natural crowd zones.
+        Determines the appropriate number of zones (2 to 5) based on crowd size and spatial spread.
         """
         points = np.array(centers) if centers else np.empty((0, 2))
+        n_frames = max(1, int(num_samples))
 
         # Case 1: If zero or very few people detected (< 6), generate standard natural spatial sectors
         if len(points) < 6:
@@ -136,10 +139,6 @@ class ZoneDiscoverer:
             return self._generate_spatial_grid_zones(frame_w, frame_h, total_people)
 
         # Case 2: Natural Crowd Clustering
-        # Determine number of clusters K based on crowd size and variance
-        x_span = np.ptp(points[:, 0]) if len(points) > 1 else 0
-        y_span = np.ptp(points[:, 1]) if len(points) > 1 else 0
-
         # Choose K dynamically between 2 and 5
         if total_people < 15:
             k = 2
@@ -160,7 +159,7 @@ class ZoneDiscoverer:
             labels = kmeans.fit_predict(points)
             centroids = kmeans.cluster_centers_
 
-            zones = []
+            raw_boxes: List[Dict] = []
             for i in range(k):
                 cluster_pts = points[labels == i]
                 if len(cluster_pts) == 0:
@@ -181,26 +180,55 @@ class ZoneDiscoverer:
                     min_y = max(0.0, cy - 70)
                     max_y = min(float(frame_h), cy + 70)
 
-                centroid_x = centroids[i][0]
-                centroid_y = centroids[i][1]
+                raw_boxes.append({
+                    "cluster_idx": i,
+                    "cluster_pts": cluster_pts,
+                    "cx": float(centroids[i][0]),
+                    "cy": float(centroids[i][1]),
+                    "x1": min_x,
+                    "y1": min_y,
+                    "x2": max_x,
+                    "y2": max_y,
+                })
 
-                name, exp_dir = self._synthesize_semantic_name(centroid_x, centroid_y, frame_w, frame_h, i, k)
+            if len(raw_boxes) < 2:
+                return self._generate_spatial_grid_zones(frame_w, frame_h, total_people)
 
-                # Realistic capacity calculation: ~ 1.5 people per unit area relative to frame
+            # Resolve all pairwise box overlaps cleanly along the dominant separation axis
+            self._resolve_box_overlaps(raw_boxes, float(frame_w), float(frame_h))
+
+            used_names: Dict[str, int] = {}
+            zones: List[Dict] = []
+            for out_idx, b in enumerate(raw_boxes):
+                min_x, min_y, max_x, max_y = b["x1"], b["y1"], b["x2"], b["y2"]
+                if max_x - min_x < 10.0 or max_y - min_y < 10.0:
+                    continue
+
+                name, exp_dir = self._synthesize_semantic_name(
+                    b["cx"], b["cy"], frame_w, frame_h, out_idx, len(raw_boxes)
+                )
+                base_name = name
+                if base_name in used_names:
+                    used_names[base_name] += 1
+                    suffix = chr(64 + used_names[base_name]) if used_names[base_name] <= 26 else str(used_names[base_name])
+                    name = f"{base_name} ({suffix})"
+                else:
+                    used_names[base_name] = 1
+
+                cluster_pts = b["cluster_pts"]
                 zone_area_px = (max_x - min_x) * (max_y - min_y)
-                total_frame_area = frame_w * frame_h
+                total_frame_area = max(1.0, float(frame_w * frame_h))
                 area_ratio = zone_area_px / total_frame_area
-                # Estimated capacity scaled between 30 and 300
                 estimated_cap = int(max(25, min(350, round(area_ratio * 400))))
 
                 zones.append({
-                    "id": f"ZONE_{i+1}",
+                    "id": f"ZONE_{out_idx + 1}",
                     "name": name,
                     "capacity": estimated_cap,
-                    "area": round((zone_area_px / (frame_w * frame_h)) * 200.0, 1),
+                    "area": round(area_ratio * 200.0, 1),
                     "expected_direction": exp_dir,
                     "minimum_guards": 1,
-                    "priority": 2 if len(cluster_pts) < 15 else 3,
+                    "priority": 2 if (len(cluster_pts) / n_frames) < 15 else 3,
                     "polygon": [
                         [round(min_x, 1), round(min_y, 1)],
                         [round(max_x, 1), round(min_y, 1)],
@@ -211,7 +239,7 @@ class ZoneDiscoverer:
                     "y1": round(min_y, 1),
                     "x2": round(max_x, 1),
                     "y2": round(max_y, 1),
-                    "detected_people": len(cluster_pts) // 2  # avg per sampled frame
+                    "detected_people": int(round(len(cluster_pts) / float(n_frames))),
                 })
 
             return zones if len(zones) >= 2 else self._generate_spatial_grid_zones(frame_w, frame_h, total_people)
@@ -219,6 +247,41 @@ class ZoneDiscoverer:
         except Exception as e:
             logger.warning(f"KMeans clustering failed: {e}. Falling back to spatial sectors.")
             return self._generate_spatial_grid_zones(frame_w, frame_h, total_people)
+
+    @staticmethod
+    def _resolve_box_overlaps(boxes: List[Dict], frame_w: float, frame_h: float) -> None:
+        """Clips overlapping bounding boxes along centroid midpoints so pairwise overlap area is 0."""
+        n = len(boxes)
+        for _ in range(3):
+            changed = False
+            for i in range(n):
+                for j in range(i + 1, n):
+                    a, b = boxes[i], boxes[j]
+                    ox = min(a["x2"], b["x2"]) - max(a["x1"], b["x1"])
+                    oy = min(a["y2"], b["y2"]) - max(a["y1"], b["y1"])
+                    if ox <= 0.5 or oy <= 0.5:
+                        continue
+                    changed = True
+                    dx = abs(a["cx"] - b["cx"])
+                    dy = abs(a["cy"] - b["cy"])
+                    if dx >= dy:
+                        mid_x = max(20.0, min(frame_w - 20.0, (a["cx"] + b["cx"]) / 2.0))
+                        if a["cx"] <= b["cx"]:
+                            a["x2"] = min(a["x2"], mid_x)
+                            b["x1"] = max(b["x1"], mid_x)
+                        else:
+                            b["x2"] = min(b["x2"], mid_x)
+                            a["x1"] = max(a["x1"], mid_x)
+                    else:
+                        mid_y = max(20.0, min(frame_h - 20.0, (a["cy"] + b["cy"]) / 2.0))
+                        if a["cy"] <= b["cy"]:
+                            a["y2"] = min(a["y2"], mid_y)
+                            b["y1"] = max(b["y1"], mid_y)
+                        else:
+                            b["y2"] = min(b["y2"], mid_y)
+                            a["y1"] = max(a["y1"], mid_y)
+            if not changed:
+                break
 
     def _synthesize_semantic_name(
         self,
@@ -230,15 +293,16 @@ class ZoneDiscoverer:
         total_clusters: int
     ) -> Tuple[str, str]:
         """
-        Synthesizes a meaningful, realistic zone name and expected direction
+        Synthesizes a meaningful, unique zone name and expected direction
         from cluster centroid coordinates relative to frame geometry.
         """
         rel_x = cx / max(1.0, float(fw))  # 0.0 (left) to 1.0 (right)
         rel_y = cy / max(1.0, float(fh))  # 0.0 (top) to 1.0 (bottom)
+        sector_tag = f"S{idx + 1}"
 
         # Center cluster
         if 0.30 <= rel_x <= 0.70 and 0.25 <= rel_y <= 0.75:
-            return "Central Gathering Atrium", "RIGHT"
+            return f"Central Gathering Atrium ({sector_tag})", "RIGHT"
 
         # Horizontal classification
         if rel_x < 0.35:
@@ -261,13 +325,13 @@ class ZoneDiscoverer:
         else:
             v_name = "Concourse"
 
-        # Combine meaningfully
+        # Combine meaningfully with unique sector tag
         if v_name in ["North Entry", "South Exit"]:
-            name = f"{h_name} {v_name} Corridor" if h_name != "Central" else f"{v_name} Pathway"
+            base = f"{h_name} {v_name} Corridor" if h_name != "Central" else f"{v_name} Pathway"
         else:
-            name = f"{h_name} Walkway Sector"
+            base = f"{h_name} Walkway Sector"
 
-        return name, exp_dir
+        return f"{base} ({sector_tag})", exp_dir
 
     def _generate_spatial_grid_zones(self, fw: int, fh: int, total_people: int) -> List[Dict]:
         """Fallback natural spatial division (e.g. 3 logical corridors)."""

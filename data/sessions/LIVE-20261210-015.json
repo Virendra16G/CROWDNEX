@@ -1,0 +1,3623 @@
+{
+  "summary": {
+    "session_id": "LIVE-20261210-015",
+    "source": "C:\\Users\\ASUS\\OneDrive\\Documents\\VIT\\Third Year\\EDIF\\CrowdNex\\data\\uploads\\WhatsApp_Video_2026-12-10_at_12.16.38_PM.mp4",
+    "source_type": "VIDEO",
+    "start_time": "2026-12-10T12:36:15.567253",
+    "end_time": "2026-12-10T12:38:35.418979",
+    "duration_str": "2m 19s",
+    "duration_seconds": 139,
+    "current_people": 2,
+    "peak_people": 9,
+    "average_people": 1.8,
+    "unique_people": 93,
+    "min_people": 0,
+    "peak_risk": 44.6,
+    "critical_events": 0,
+    "total_alerts": 8,
+    "counterflow_events": 809,
+    "abnormal_events": 1161
+  },
+  "timeline": [
+    {
+      "timestamp": 1796886473.362216,
+      "time_str": "12:37:53",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886473.417471,
+      "time_str": "12:37:53",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886473.474293,
+      "time_str": "12:37:53",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886473.5235715,
+      "time_str": "12:37:53",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886473.5830133,
+      "time_str": "12:37:53",
+      "people": 1,
+      "risk": 7.2
+    },
+    {
+      "timestamp": 1796886473.648075,
+      "time_str": "12:37:53",
+      "people": 2,
+      "risk": 12.8
+    },
+    {
+      "timestamp": 1796886473.7143958,
+      "time_str": "12:37:53",
+      "people": 1,
+      "risk": 0.4
+    },
+    {
+      "timestamp": 1796886473.774386,
+      "time_str": "12:37:53",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886473.8336377,
+      "time_str": "12:37:53",
+      "people": 1,
+      "risk": 11.4
+    },
+    {
+      "timestamp": 1796886473.9010186,
+      "time_str": "12:37:53",
+      "people": 1,
+      "risk": 0.7
+    },
+    {
+      "timestamp": 1796886473.970708,
+      "time_str": "12:37:53",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886474.085387,
+      "time_str": "12:37:54",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886474.2072027,
+      "time_str": "12:37:54",
+      "people": 1,
+      "risk": 7.4
+    },
+    {
+      "timestamp": 1796886474.2850444,
+      "time_str": "12:37:54",
+      "people": 4,
+      "risk": 33.8
+    },
+    {
+      "timestamp": 1796886474.3534606,
+      "time_str": "12:37:54",
+      "people": 3,
+      "risk": 29.4
+    },
+    {
+      "timestamp": 1796886474.428601,
+      "time_str": "12:37:54",
+      "people": 3,
+      "risk": 18.4
+    },
+    {
+      "timestamp": 1796886474.486898,
+      "time_str": "12:37:54",
+      "people": 2,
+      "risk": 32.2
+    },
+    {
+      "timestamp": 1796886474.561912,
+      "time_str": "12:37:54",
+      "people": 2,
+      "risk": 25.7
+    },
+    {
+      "timestamp": 1796886474.6209738,
+      "time_str": "12:37:54",
+      "people": 1,
+      "risk": 19.3
+    },
+    {
+      "timestamp": 1796886474.693671,
+      "time_str": "12:37:54",
+      "people": 1,
+      "risk": 13.1
+    },
+    {
+      "timestamp": 1796886474.7539165,
+      "time_str": "12:37:54",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886474.8251784,
+      "time_str": "12:37:54",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886474.880581,
+      "time_str": "12:37:54",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886474.947069,
+      "time_str": "12:37:54",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886475.0128124,
+      "time_str": "12:37:55",
+      "people": 1,
+      "risk": 27.1
+    },
+    {
+      "timestamp": 1796886475.074936,
+      "time_str": "12:37:55",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886475.1387968,
+      "time_str": "12:37:55",
+      "people": 3,
+      "risk": 27.4
+    },
+    {
+      "timestamp": 1796886475.2270875,
+      "time_str": "12:37:55",
+      "people": 2,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886475.296284,
+      "time_str": "12:37:55",
+      "people": 3,
+      "risk": 15.9
+    },
+    {
+      "timestamp": 1796886475.372643,
+      "time_str": "12:37:55",
+      "people": 2,
+      "risk": 14.0
+    },
+    {
+      "timestamp": 1796886475.4715078,
+      "time_str": "12:37:55",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886475.5645545,
+      "time_str": "12:37:55",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886475.652307,
+      "time_str": "12:37:55",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886475.7289116,
+      "time_str": "12:37:55",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886475.820632,
+      "time_str": "12:37:55",
+      "people": 1,
+      "risk": 0.9
+    },
+    {
+      "timestamp": 1796886475.8944213,
+      "time_str": "12:37:55",
+      "people": 0,
+      "risk": 0.9
+    },
+    {
+      "timestamp": 1796886475.963723,
+      "time_str": "12:37:55",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886476.0729692,
+      "time_str": "12:37:56",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886476.148305,
+      "time_str": "12:37:56",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886476.2766926,
+      "time_str": "12:37:56",
+      "people": 1,
+      "risk": 11.4
+    },
+    {
+      "timestamp": 1796886476.390329,
+      "time_str": "12:37:56",
+      "people": 1,
+      "risk": 11.7
+    },
+    {
+      "timestamp": 1796886476.517391,
+      "time_str": "12:37:56",
+      "people": 0,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886476.6551743,
+      "time_str": "12:37:56",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886476.7615993,
+      "time_str": "12:37:56",
+      "people": 1,
+      "risk": 21.3
+    },
+    {
+      "timestamp": 1796886476.868647,
+      "time_str": "12:37:56",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886476.9442334,
+      "time_str": "12:37:56",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886477.0080583,
+      "time_str": "12:37:57",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886477.0788708,
+      "time_str": "12:37:57",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886477.1394355,
+      "time_str": "12:37:57",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886477.19903,
+      "time_str": "12:37:57",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886477.2684276,
+      "time_str": "12:37:57",
+      "people": 1,
+      "risk": 13.7
+    },
+    {
+      "timestamp": 1796886477.3345728,
+      "time_str": "12:37:57",
+      "people": 1,
+      "risk": 16.7
+    },
+    {
+      "timestamp": 1796886477.391205,
+      "time_str": "12:37:57",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886477.4689074,
+      "time_str": "12:37:57",
+      "people": 1,
+      "risk": 27.1
+    },
+    {
+      "timestamp": 1796886477.536301,
+      "time_str": "12:37:57",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886477.6057117,
+      "time_str": "12:37:57",
+      "people": 2,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886477.6689885,
+      "time_str": "12:37:57",
+      "people": 2,
+      "risk": 15.0
+    },
+    {
+      "timestamp": 1796886477.7300136,
+      "time_str": "12:37:57",
+      "people": 3,
+      "risk": 15.4
+    },
+    {
+      "timestamp": 1796886477.7982996,
+      "time_str": "12:37:57",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886477.8611207,
+      "time_str": "12:37:57",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886477.9263704,
+      "time_str": "12:37:57",
+      "people": 1,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886477.992674,
+      "time_str": "12:37:57",
+      "people": 2,
+      "risk": 15.8
+    },
+    {
+      "timestamp": 1796886478.0627036,
+      "time_str": "12:37:58",
+      "people": 1,
+      "risk": 12.0
+    },
+    {
+      "timestamp": 1796886478.1317592,
+      "time_str": "12:37:58",
+      "people": 1,
+      "risk": 1.0
+    },
+    {
+      "timestamp": 1796886478.1956182,
+      "time_str": "12:37:58",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886478.2662063,
+      "time_str": "12:37:58",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886478.3382452,
+      "time_str": "12:37:58",
+      "people": 3,
+      "risk": 27.9
+    },
+    {
+      "timestamp": 1796886478.4054592,
+      "time_str": "12:37:58",
+      "people": 3,
+      "risk": 25.2
+    },
+    {
+      "timestamp": 1796886478.4645894,
+      "time_str": "12:37:58",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886478.5241573,
+      "time_str": "12:37:58",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886478.5989969,
+      "time_str": "12:37:58",
+      "people": 3,
+      "risk": 15.0
+    },
+    {
+      "timestamp": 1796886478.6635716,
+      "time_str": "12:37:58",
+      "people": 2,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886478.734464,
+      "time_str": "12:37:58",
+      "people": 2,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886478.788964,
+      "time_str": "12:37:58",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886478.8498373,
+      "time_str": "12:37:58",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886478.907858,
+      "time_str": "12:37:58",
+      "people": 2,
+      "risk": 24.9
+    },
+    {
+      "timestamp": 1796886478.968141,
+      "time_str": "12:37:58",
+      "people": 3,
+      "risk": 13.8
+    },
+    {
+      "timestamp": 1796886479.029382,
+      "time_str": "12:37:59",
+      "people": 3,
+      "risk": 2.9
+    },
+    {
+      "timestamp": 1796886479.0854688,
+      "time_str": "12:37:59",
+      "people": 1,
+      "risk": 29.8
+    },
+    {
+      "timestamp": 1796886479.1496615,
+      "time_str": "12:37:59",
+      "people": 1,
+      "risk": 28.0
+    },
+    {
+      "timestamp": 1796886479.2125173,
+      "time_str": "12:37:59",
+      "people": 2,
+      "risk": 15.9
+    },
+    {
+      "timestamp": 1796886479.2707677,
+      "time_str": "12:37:59",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886479.3389747,
+      "time_str": "12:37:59",
+      "people": 3,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886479.400032,
+      "time_str": "12:37:59",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886479.4554405,
+      "time_str": "12:37:59",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886479.5154922,
+      "time_str": "12:37:59",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886479.5750575,
+      "time_str": "12:37:59",
+      "people": 1,
+      "risk": 13.4
+    },
+    {
+      "timestamp": 1796886479.6389184,
+      "time_str": "12:37:59",
+      "people": 1,
+      "risk": 12.1
+    },
+    {
+      "timestamp": 1796886479.6940916,
+      "time_str": "12:37:59",
+      "people": 1,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886479.756291,
+      "time_str": "12:37:59",
+      "people": 1,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886479.8166142,
+      "time_str": "12:37:59",
+      "people": 3,
+      "risk": 25.1
+    },
+    {
+      "timestamp": 1796886479.8750563,
+      "time_str": "12:37:59",
+      "people": 5,
+      "risk": 25.8
+    },
+    {
+      "timestamp": 1796886479.9500842,
+      "time_str": "12:37:59",
+      "people": 5,
+      "risk": 16.5
+    },
+    {
+      "timestamp": 1796886480.0191576,
+      "time_str": "12:38:00",
+      "people": 5,
+      "risk": 35.2
+    },
+    {
+      "timestamp": 1796886480.0977051,
+      "time_str": "12:38:00",
+      "people": 2,
+      "risk": 15.7
+    },
+    {
+      "timestamp": 1796886480.1699598,
+      "time_str": "12:38:00",
+      "people": 3,
+      "risk": 30.7
+    },
+    {
+      "timestamp": 1796886480.2301989,
+      "time_str": "12:38:00",
+      "people": 3,
+      "risk": 25.5
+    },
+    {
+      "timestamp": 1796886480.3084733,
+      "time_str": "12:38:00",
+      "people": 3,
+      "risk": 13.9
+    },
+    {
+      "timestamp": 1796886480.3832066,
+      "time_str": "12:38:00",
+      "people": 3,
+      "risk": 26.8
+    },
+    {
+      "timestamp": 1796886480.4572437,
+      "time_str": "12:38:00",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886480.520147,
+      "time_str": "12:38:00",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886480.5871913,
+      "time_str": "12:38:00",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886480.6477923,
+      "time_str": "12:38:00",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886480.701014,
+      "time_str": "12:38:00",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886480.7621045,
+      "time_str": "12:38:00",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886480.8230782,
+      "time_str": "12:38:00",
+      "people": 1,
+      "risk": 12.1
+    },
+    {
+      "timestamp": 1796886480.8744423,
+      "time_str": "12:38:00",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886480.9246404,
+      "time_str": "12:38:00",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886481.006245,
+      "time_str": "12:38:01",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886481.0629141,
+      "time_str": "12:38:01",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886481.1193209,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 21.9
+    },
+    {
+      "timestamp": 1796886481.1686678,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 15.5
+    },
+    {
+      "timestamp": 1796886481.2236502,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 16.1
+    },
+    {
+      "timestamp": 1796886481.2767823,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 15.4
+    },
+    {
+      "timestamp": 1796886481.336019,
+      "time_str": "12:38:01",
+      "people": 2,
+      "risk": 35.4
+    },
+    {
+      "timestamp": 1796886481.3944077,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 14.4
+    },
+    {
+      "timestamp": 1796886481.4495118,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 8.1
+    },
+    {
+      "timestamp": 1796886481.5009086,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 16.0
+    },
+    {
+      "timestamp": 1796886481.554705,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886481.6100597,
+      "time_str": "12:38:01",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886481.6733778,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 13.8
+    },
+    {
+      "timestamp": 1796886481.735687,
+      "time_str": "12:38:01",
+      "people": 2,
+      "risk": 26.2
+    },
+    {
+      "timestamp": 1796886481.7998574,
+      "time_str": "12:38:01",
+      "people": 1,
+      "risk": 9.5
+    },
+    {
+      "timestamp": 1796886481.8571863,
+      "time_str": "12:38:01",
+      "people": 2,
+      "risk": 40.7
+    },
+    {
+      "timestamp": 1796886481.9204288,
+      "time_str": "12:38:01",
+      "people": 2,
+      "risk": 31.3
+    },
+    {
+      "timestamp": 1796886481.97955,
+      "time_str": "12:38:01",
+      "people": 6,
+      "risk": 42.4
+    },
+    {
+      "timestamp": 1796886482.0354419,
+      "time_str": "12:38:02",
+      "people": 4,
+      "risk": 36.9
+    },
+    {
+      "timestamp": 1796886482.0882287,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 32.1
+    },
+    {
+      "timestamp": 1796886482.1381989,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 19.4
+    },
+    {
+      "timestamp": 1796886482.183653,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 18.2
+    },
+    {
+      "timestamp": 1796886482.2413917,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 17.8
+    },
+    {
+      "timestamp": 1796886482.29103,
+      "time_str": "12:38:02",
+      "people": 4,
+      "risk": 18.7
+    },
+    {
+      "timestamp": 1796886482.3504682,
+      "time_str": "12:38:02",
+      "people": 5,
+      "risk": 23.8
+    },
+    {
+      "timestamp": 1796886482.4057043,
+      "time_str": "12:38:02",
+      "people": 5,
+      "risk": 19.1
+    },
+    {
+      "timestamp": 1796886482.458759,
+      "time_str": "12:38:02",
+      "people": 5,
+      "risk": 17.8
+    },
+    {
+      "timestamp": 1796886482.508987,
+      "time_str": "12:38:02",
+      "people": 5,
+      "risk": 12.4
+    },
+    {
+      "timestamp": 1796886482.5644116,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 17.6
+    },
+    {
+      "timestamp": 1796886482.6212015,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 29.3
+    },
+    {
+      "timestamp": 1796886482.6675906,
+      "time_str": "12:38:02",
+      "people": 4,
+      "risk": 19.5
+    },
+    {
+      "timestamp": 1796886482.7170634,
+      "time_str": "12:38:02",
+      "people": 4,
+      "risk": 13.7
+    },
+    {
+      "timestamp": 1796886482.7686095,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 27.8
+    },
+    {
+      "timestamp": 1796886482.818663,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 21.3
+    },
+    {
+      "timestamp": 1796886482.8814132,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 15.6
+    },
+    {
+      "timestamp": 1796886482.928527,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 26.1
+    },
+    {
+      "timestamp": 1796886482.9811497,
+      "time_str": "12:38:02",
+      "people": 3,
+      "risk": 16.4
+    },
+    {
+      "timestamp": 1796886483.0576599,
+      "time_str": "12:38:03",
+      "people": 4,
+      "risk": 19.9
+    },
+    {
+      "timestamp": 1796886483.1097157,
+      "time_str": "12:38:03",
+      "people": 3,
+      "risk": 37.2
+    },
+    {
+      "timestamp": 1796886483.1851952,
+      "time_str": "12:38:03",
+      "people": 3,
+      "risk": 30.4
+    },
+    {
+      "timestamp": 1796886483.2430434,
+      "time_str": "12:38:03",
+      "people": 4,
+      "risk": 32.3
+    },
+    {
+      "timestamp": 1796886483.3147943,
+      "time_str": "12:38:03",
+      "people": 3,
+      "risk": 31.1
+    },
+    {
+      "timestamp": 1796886483.3704052,
+      "time_str": "12:38:03",
+      "people": 2,
+      "risk": 29.1
+    },
+    {
+      "timestamp": 1796886483.4242218,
+      "time_str": "12:38:03",
+      "people": 3,
+      "risk": 28.6
+    },
+    {
+      "timestamp": 1796886483.4777389,
+      "time_str": "12:38:03",
+      "people": 2,
+      "risk": 16.3
+    },
+    {
+      "timestamp": 1796886483.5301058,
+      "time_str": "12:38:03",
+      "people": 2,
+      "risk": 11.6
+    },
+    {
+      "timestamp": 1796886483.5737653,
+      "time_str": "12:38:03",
+      "people": 5,
+      "risk": 20.0
+    },
+    {
+      "timestamp": 1796886483.6276774,
+      "time_str": "12:38:03",
+      "people": 5,
+      "risk": 26.7
+    },
+    {
+      "timestamp": 1796886483.681507,
+      "time_str": "12:38:03",
+      "people": 2,
+      "risk": 33.7
+    },
+    {
+      "timestamp": 1796886483.7444184,
+      "time_str": "12:38:03",
+      "people": 3,
+      "risk": 30.1
+    },
+    {
+      "timestamp": 1796886483.8007157,
+      "time_str": "12:38:03",
+      "people": 3,
+      "risk": 24.1
+    },
+    {
+      "timestamp": 1796886483.8589976,
+      "time_str": "12:38:03",
+      "people": 4,
+      "risk": 26.0
+    },
+    {
+      "timestamp": 1796886483.9093533,
+      "time_str": "12:38:03",
+      "people": 4,
+      "risk": 21.5
+    },
+    {
+      "timestamp": 1796886483.9566286,
+      "time_str": "12:38:03",
+      "people": 3,
+      "risk": 15.2
+    },
+    {
+      "timestamp": 1796886484.0044405,
+      "time_str": "12:38:04",
+      "people": 3,
+      "risk": 23.7
+    },
+    {
+      "timestamp": 1796886484.0587544,
+      "time_str": "12:38:04",
+      "people": 4,
+      "risk": 28.8
+    },
+    {
+      "timestamp": 1796886484.1079626,
+      "time_str": "12:38:04",
+      "people": 4,
+      "risk": 27.9
+    },
+    {
+      "timestamp": 1796886484.1542883,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 24.4
+    },
+    {
+      "timestamp": 1796886484.204015,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 22.6
+    },
+    {
+      "timestamp": 1796886484.2650669,
+      "time_str": "12:38:04",
+      "people": 3,
+      "risk": 30.4
+    },
+    {
+      "timestamp": 1796886484.3176277,
+      "time_str": "12:38:04",
+      "people": 3,
+      "risk": 32.4
+    },
+    {
+      "timestamp": 1796886484.3679233,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 25.0
+    },
+    {
+      "timestamp": 1796886484.4190662,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 13.0
+    },
+    {
+      "timestamp": 1796886484.4680398,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 25.2
+    },
+    {
+      "timestamp": 1796886484.5192816,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 13.2
+    },
+    {
+      "timestamp": 1796886484.5737915,
+      "time_str": "12:38:04",
+      "people": 4,
+      "risk": 30.2
+    },
+    {
+      "timestamp": 1796886484.6226094,
+      "time_str": "12:38:04",
+      "people": 4,
+      "risk": 26.0
+    },
+    {
+      "timestamp": 1796886484.6783767,
+      "time_str": "12:38:04",
+      "people": 3,
+      "risk": 25.4
+    },
+    {
+      "timestamp": 1796886484.723246,
+      "time_str": "12:38:04",
+      "people": 4,
+      "risk": 28.2
+    },
+    {
+      "timestamp": 1796886484.767723,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 17.1
+    },
+    {
+      "timestamp": 1796886484.8173604,
+      "time_str": "12:38:04",
+      "people": 1,
+      "risk": 12.4
+    },
+    {
+      "timestamp": 1796886484.8640313,
+      "time_str": "12:38:04",
+      "people": 1,
+      "risk": 9.0
+    },
+    {
+      "timestamp": 1796886484.9155405,
+      "time_str": "12:38:04",
+      "people": 2,
+      "risk": 29.5
+    },
+    {
+      "timestamp": 1796886484.9587238,
+      "time_str": "12:38:04",
+      "people": 3,
+      "risk": 20.6
+    },
+    {
+      "timestamp": 1796886485.0023754,
+      "time_str": "12:38:05",
+      "people": 3,
+      "risk": 26.3
+    },
+    {
+      "timestamp": 1796886485.0566943,
+      "time_str": "12:38:05",
+      "people": 3,
+      "risk": 33.2
+    },
+    {
+      "timestamp": 1796886485.1026616,
+      "time_str": "12:38:05",
+      "people": 2,
+      "risk": 26.3
+    },
+    {
+      "timestamp": 1796886485.2189188,
+      "time_str": "12:38:05",
+      "people": 2,
+      "risk": 10.7
+    },
+    {
+      "timestamp": 1796886485.3573084,
+      "time_str": "12:38:05",
+      "people": 3,
+      "risk": 24.5
+    },
+    {
+      "timestamp": 1796886485.4027374,
+      "time_str": "12:38:05",
+      "people": 3,
+      "risk": 32.3
+    },
+    {
+      "timestamp": 1796886485.4600017,
+      "time_str": "12:38:05",
+      "people": 3,
+      "risk": 16.4
+    },
+    {
+      "timestamp": 1796886485.5140193,
+      "time_str": "12:38:05",
+      "people": 2,
+      "risk": 16.0
+    },
+    {
+      "timestamp": 1796886485.5619857,
+      "time_str": "12:38:05",
+      "people": 2,
+      "risk": 14.8
+    },
+    {
+      "timestamp": 1796886485.6223407,
+      "time_str": "12:38:05",
+      "people": 2,
+      "risk": 33.1
+    },
+    {
+      "timestamp": 1796886485.6714997,
+      "time_str": "12:38:05",
+      "people": 3,
+      "risk": 27.2
+    },
+    {
+      "timestamp": 1796886485.7305722,
+      "time_str": "12:38:05",
+      "people": 2,
+      "risk": 20.8
+    },
+    {
+      "timestamp": 1796886485.7870853,
+      "time_str": "12:38:05",
+      "people": 1,
+      "risk": 12.9
+    },
+    {
+      "timestamp": 1796886485.854058,
+      "time_str": "12:38:05",
+      "people": 1,
+      "risk": 14.8
+    },
+    {
+      "timestamp": 1796886485.8981,
+      "time_str": "12:38:05",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886485.9513793,
+      "time_str": "12:38:05",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886486.006067,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 38.3
+    },
+    {
+      "timestamp": 1796886486.0598142,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 29.5
+    },
+    {
+      "timestamp": 1796886486.1123102,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 24.8
+    },
+    {
+      "timestamp": 1796886486.1603045,
+      "time_str": "12:38:06",
+      "people": 1,
+      "risk": 23.8
+    },
+    {
+      "timestamp": 1796886486.2177925,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 33.9
+    },
+    {
+      "timestamp": 1796886486.281552,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 14.9
+    },
+    {
+      "timestamp": 1796886486.3398256,
+      "time_str": "12:38:06",
+      "people": 1,
+      "risk": 11.5
+    },
+    {
+      "timestamp": 1796886486.3968635,
+      "time_str": "12:38:06",
+      "people": 2,
+      "risk": 1.0
+    },
+    {
+      "timestamp": 1796886486.474846,
+      "time_str": "12:38:06",
+      "people": 4,
+      "risk": 33.3
+    },
+    {
+      "timestamp": 1796886486.5567858,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 20.3
+    },
+    {
+      "timestamp": 1796886486.6377118,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886486.6992898,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886486.7608294,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 23.7
+    },
+    {
+      "timestamp": 1796886486.815266,
+      "time_str": "12:38:06",
+      "people": 2,
+      "risk": 35.0
+    },
+    {
+      "timestamp": 1796886486.8933465,
+      "time_str": "12:38:06",
+      "people": 2,
+      "risk": 27.7
+    },
+    {
+      "timestamp": 1796886486.9673197,
+      "time_str": "12:38:06",
+      "people": 3,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886487.0367417,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886487.0830963,
+      "time_str": "12:38:07",
+      "people": 1,
+      "risk": 13.2
+    },
+    {
+      "timestamp": 1796886487.1456075,
+      "time_str": "12:38:07",
+      "people": 1,
+      "risk": 1.8
+    },
+    {
+      "timestamp": 1796886487.198679,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 32.5
+    },
+    {
+      "timestamp": 1796886487.2629519,
+      "time_str": "12:38:07",
+      "people": 4,
+      "risk": 25.3
+    },
+    {
+      "timestamp": 1796886487.3143315,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 27.4
+    },
+    {
+      "timestamp": 1796886487.3668714,
+      "time_str": "12:38:07",
+      "people": 4,
+      "risk": 40.1
+    },
+    {
+      "timestamp": 1796886487.4134092,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 31.2
+    },
+    {
+      "timestamp": 1796886487.4580455,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 9.8
+    },
+    {
+      "timestamp": 1796886487.5054862,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 1.3
+    },
+    {
+      "timestamp": 1796886487.5651588,
+      "time_str": "12:38:07",
+      "people": 4,
+      "risk": 14.1
+    },
+    {
+      "timestamp": 1796886487.6142402,
+      "time_str": "12:38:07",
+      "people": 2,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886487.6644783,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 25.7
+    },
+    {
+      "timestamp": 1796886487.71942,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 32.5
+    },
+    {
+      "timestamp": 1796886487.7729151,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 26.8
+    },
+    {
+      "timestamp": 1796886487.8280437,
+      "time_str": "12:38:07",
+      "people": 4,
+      "risk": 20.3
+    },
+    {
+      "timestamp": 1796886487.878855,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 33.3
+    },
+    {
+      "timestamp": 1796886487.9366481,
+      "time_str": "12:38:07",
+      "people": 2,
+      "risk": 33.5
+    },
+    {
+      "timestamp": 1796886487.9905007,
+      "time_str": "12:38:07",
+      "people": 3,
+      "risk": 20.6
+    },
+    {
+      "timestamp": 1796886488.0499997,
+      "time_str": "12:38:08",
+      "people": 4,
+      "risk": 29.2
+    },
+    {
+      "timestamp": 1796886488.1142457,
+      "time_str": "12:38:08",
+      "people": 4,
+      "risk": 17.0
+    },
+    {
+      "timestamp": 1796886488.173458,
+      "time_str": "12:38:08",
+      "people": 9,
+      "risk": 33.9
+    },
+    {
+      "timestamp": 1796886488.2228482,
+      "time_str": "12:38:08",
+      "people": 8,
+      "risk": 28.6
+    },
+    {
+      "timestamp": 1796886488.2731159,
+      "time_str": "12:38:08",
+      "people": 4,
+      "risk": 25.7
+    },
+    {
+      "timestamp": 1796886488.3266041,
+      "time_str": "12:38:08",
+      "people": 3,
+      "risk": 17.8
+    },
+    {
+      "timestamp": 1796886488.3752542,
+      "time_str": "12:38:08",
+      "people": 4,
+      "risk": 31.7
+    },
+    {
+      "timestamp": 1796886488.4305098,
+      "time_str": "12:38:08",
+      "people": 4,
+      "risk": 24.9
+    },
+    {
+      "timestamp": 1796886488.4858325,
+      "time_str": "12:38:08",
+      "people": 1,
+      "risk": 8.3
+    },
+    {
+      "timestamp": 1796886488.5358653,
+      "time_str": "12:38:08",
+      "people": 3,
+      "risk": 34.1
+    },
+    {
+      "timestamp": 1796886488.5813425,
+      "time_str": "12:38:08",
+      "people": 2,
+      "risk": 29.3
+    },
+    {
+      "timestamp": 1796886488.6293812,
+      "time_str": "12:38:08",
+      "people": 1,
+      "risk": 29.1
+    },
+    {
+      "timestamp": 1796886488.6746416,
+      "time_str": "12:38:08",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886488.7276552,
+      "time_str": "12:38:08",
+      "people": 1,
+      "risk": 12.9
+    },
+    {
+      "timestamp": 1796886488.7863886,
+      "time_str": "12:38:08",
+      "people": 1,
+      "risk": 1.5
+    },
+    {
+      "timestamp": 1796886488.8442376,
+      "time_str": "12:38:08",
+      "people": 2,
+      "risk": 1.3
+    },
+    {
+      "timestamp": 1796886488.8995643,
+      "time_str": "12:38:08",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886488.953508,
+      "time_str": "12:38:08",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886489.0178432,
+      "time_str": "12:38:09",
+      "people": 1,
+      "risk": 12.7
+    },
+    {
+      "timestamp": 1796886489.0713031,
+      "time_str": "12:38:09",
+      "people": 1,
+      "risk": 23.8
+    },
+    {
+      "timestamp": 1796886489.1204736,
+      "time_str": "12:38:09",
+      "people": 1,
+      "risk": 22.1
+    },
+    {
+      "timestamp": 1796886489.1683788,
+      "time_str": "12:38:09",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886489.2174435,
+      "time_str": "12:38:09",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886489.2647145,
+      "time_str": "12:38:09",
+      "people": 1,
+      "risk": 26.7
+    },
+    {
+      "timestamp": 1796886489.3238792,
+      "time_str": "12:38:09",
+      "people": 1,
+      "risk": 16.0
+    },
+    {
+      "timestamp": 1796886489.367542,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886489.418331,
+      "time_str": "12:38:09",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886489.4671066,
+      "time_str": "12:38:09",
+      "people": 3,
+      "risk": 1.2
+    },
+    {
+      "timestamp": 1796886489.5183432,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 1.4
+    },
+    {
+      "timestamp": 1796886489.564933,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 15.9
+    },
+    {
+      "timestamp": 1796886489.6198986,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 17.2
+    },
+    {
+      "timestamp": 1796886489.6778395,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 12.8
+    },
+    {
+      "timestamp": 1796886489.7292283,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886489.7849739,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886489.8367653,
+      "time_str": "12:38:09",
+      "people": 2,
+      "risk": 29.1
+    },
+    {
+      "timestamp": 1796886489.8883653,
+      "time_str": "12:38:09",
+      "people": 3,
+      "risk": 24.4
+    },
+    {
+      "timestamp": 1796886489.9419446,
+      "time_str": "12:38:09",
+      "people": 3,
+      "risk": 15.8
+    },
+    {
+      "timestamp": 1796886489.9935555,
+      "time_str": "12:38:09",
+      "people": 1,
+      "risk": 12.5
+    },
+    {
+      "timestamp": 1796886490.0413227,
+      "time_str": "12:38:10",
+      "people": 2,
+      "risk": 14.1
+    },
+    {
+      "timestamp": 1796886490.0893817,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 7.7
+    },
+    {
+      "timestamp": 1796886490.1357558,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 1.0
+    },
+    {
+      "timestamp": 1796886490.185167,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 15.0
+    },
+    {
+      "timestamp": 1796886490.2302682,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 10.6
+    },
+    {
+      "timestamp": 1796886490.286258,
+      "time_str": "12:38:10",
+      "people": 3,
+      "risk": 26.8
+    },
+    {
+      "timestamp": 1796886490.3278,
+      "time_str": "12:38:10",
+      "people": 2,
+      "risk": 19.2
+    },
+    {
+      "timestamp": 1796886490.3894517,
+      "time_str": "12:38:10",
+      "people": 2,
+      "risk": 14.4
+    },
+    {
+      "timestamp": 1796886490.4377615,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 12.4
+    },
+    {
+      "timestamp": 1796886490.4894323,
+      "time_str": "12:38:10",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886490.543829,
+      "time_str": "12:38:10",
+      "people": 2,
+      "risk": 9.1
+    },
+    {
+      "timestamp": 1796886490.5962803,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886490.6485264,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886490.6906211,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886490.7402785,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886490.7884111,
+      "time_str": "12:38:10",
+      "people": 3,
+      "risk": 31.7
+    },
+    {
+      "timestamp": 1796886490.835741,
+      "time_str": "12:38:10",
+      "people": 2,
+      "risk": 25.6
+    },
+    {
+      "timestamp": 1796886490.8775082,
+      "time_str": "12:38:10",
+      "people": 2,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886490.9198914,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 0.5
+    },
+    {
+      "timestamp": 1796886490.961411,
+      "time_str": "12:38:10",
+      "people": 1,
+      "risk": 0.5
+    },
+    {
+      "timestamp": 1796886491.004124,
+      "time_str": "12:38:11",
+      "people": 1,
+      "risk": 0.5
+    },
+    {
+      "timestamp": 1796886491.0662897,
+      "time_str": "12:38:11",
+      "people": 2,
+      "risk": 14.8
+    },
+    {
+      "timestamp": 1796886491.1154346,
+      "time_str": "12:38:11",
+      "people": 2,
+      "risk": 9.4
+    },
+    {
+      "timestamp": 1796886491.1639485,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.7
+    },
+    {
+      "timestamp": 1796886491.222111,
+      "time_str": "12:38:11",
+      "people": 1,
+      "risk": 12.7
+    },
+    {
+      "timestamp": 1796886491.2790453,
+      "time_str": "12:38:11",
+      "people": 2,
+      "risk": 34.8
+    },
+    {
+      "timestamp": 1796886491.3292828,
+      "time_str": "12:38:11",
+      "people": 2,
+      "risk": 27.9
+    },
+    {
+      "timestamp": 1796886491.3766272,
+      "time_str": "12:38:11",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886491.4215672,
+      "time_str": "12:38:11",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886491.470288,
+      "time_str": "12:38:11",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886491.519229,
+      "time_str": "12:38:11",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886491.5646327,
+      "time_str": "12:38:11",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886491.6133363,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886491.6705034,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886491.7176845,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.7
+    },
+    {
+      "timestamp": 1796886491.7690341,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.7
+    },
+    {
+      "timestamp": 1796886491.8126848,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.7
+    },
+    {
+      "timestamp": 1796886491.8678923,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.5
+    },
+    {
+      "timestamp": 1796886491.9086075,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.5
+    },
+    {
+      "timestamp": 1796886491.9581177,
+      "time_str": "12:38:11",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886492.000562,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886492.0510712,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886492.099047,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886492.1381829,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886492.184012,
+      "time_str": "12:38:12",
+      "people": 1,
+      "risk": 29.0
+    },
+    {
+      "timestamp": 1796886492.2324505,
+      "time_str": "12:38:12",
+      "people": 2,
+      "risk": 24.4
+    },
+    {
+      "timestamp": 1796886492.292648,
+      "time_str": "12:38:12",
+      "people": 1,
+      "risk": 15.5
+    },
+    {
+      "timestamp": 1796886492.366779,
+      "time_str": "12:38:12",
+      "people": 1,
+      "risk": 15.1
+    },
+    {
+      "timestamp": 1796886492.4493582,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886492.5179768,
+      "time_str": "12:38:12",
+      "people": 1,
+      "risk": 17.1
+    },
+    {
+      "timestamp": 1796886492.575028,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886492.6284711,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886492.6998103,
+      "time_str": "12:38:12",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886492.7566302,
+      "time_str": "12:38:12",
+      "people": 1,
+      "risk": 15.9
+    },
+    {
+      "timestamp": 1796886492.8106606,
+      "time_str": "12:38:12",
+      "people": 1,
+      "risk": 29.5
+    },
+    {
+      "timestamp": 1796886492.8643818,
+      "time_str": "12:38:12",
+      "people": 1,
+      "risk": 26.1
+    },
+    {
+      "timestamp": 1796886492.9276602,
+      "time_str": "12:38:12",
+      "people": 4,
+      "risk": 34.5
+    },
+    {
+      "timestamp": 1796886492.970642,
+      "time_str": "12:38:12",
+      "people": 3,
+      "risk": 30.3
+    },
+    {
+      "timestamp": 1796886493.0238004,
+      "time_str": "12:38:13",
+      "people": 2,
+      "risk": 23.5
+    },
+    {
+      "timestamp": 1796886493.0681787,
+      "time_str": "12:38:13",
+      "people": 2,
+      "risk": 30.5
+    },
+    {
+      "timestamp": 1796886493.1269624,
+      "time_str": "12:38:13",
+      "people": 2,
+      "risk": 39.5
+    },
+    {
+      "timestamp": 1796886493.1807437,
+      "time_str": "12:38:13",
+      "people": 2,
+      "risk": 30.9
+    },
+    {
+      "timestamp": 1796886493.2319684,
+      "time_str": "12:38:13",
+      "people": 1,
+      "risk": 22.0
+    },
+    {
+      "timestamp": 1796886493.2900553,
+      "time_str": "12:38:13",
+      "people": 1,
+      "risk": 13.8
+    },
+    {
+      "timestamp": 1796886493.3642304,
+      "time_str": "12:38:13",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886493.42743,
+      "time_str": "12:38:13",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886493.5012174,
+      "time_str": "12:38:13",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886493.590357,
+      "time_str": "12:38:13",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886493.6503224,
+      "time_str": "12:38:13",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886493.7067645,
+      "time_str": "12:38:13",
+      "people": 1,
+      "risk": 22.6
+    },
+    {
+      "timestamp": 1796886493.764747,
+      "time_str": "12:38:13",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886493.8164756,
+      "time_str": "12:38:13",
+      "people": 3,
+      "risk": 27.6
+    },
+    {
+      "timestamp": 1796886493.8706546,
+      "time_str": "12:38:13",
+      "people": 3,
+      "risk": 22.1
+    },
+    {
+      "timestamp": 1796886493.927029,
+      "time_str": "12:38:13",
+      "people": 2,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886493.9833817,
+      "time_str": "12:38:13",
+      "people": 3,
+      "risk": 16.3
+    },
+    {
+      "timestamp": 1796886494.0445685,
+      "time_str": "12:38:14",
+      "people": 2,
+      "risk": 14.7
+    },
+    {
+      "timestamp": 1796886494.0958214,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886494.1464577,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.2041621,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.259185,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886494.3182354,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 36.7
+    },
+    {
+      "timestamp": 1796886494.3621967,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886494.413664,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.4607358,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.5063872,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.5527651,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.6062899,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.657293,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.7002113,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.7474134,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.7894437,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.842635,
+      "time_str": "12:38:14",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886494.8837078,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 13.1
+    },
+    {
+      "timestamp": 1796886494.9335349,
+      "time_str": "12:38:14",
+      "people": 2,
+      "risk": 26.0
+    },
+    {
+      "timestamp": 1796886494.9816654,
+      "time_str": "12:38:14",
+      "people": 1,
+      "risk": 11.7
+    },
+    {
+      "timestamp": 1796886495.0343368,
+      "time_str": "12:38:15",
+      "people": 1,
+      "risk": 1.0
+    },
+    {
+      "timestamp": 1796886495.0842173,
+      "time_str": "12:38:15",
+      "people": 1,
+      "risk": 0.7
+    },
+    {
+      "timestamp": 1796886495.1379092,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886495.201089,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886495.281031,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886495.3726113,
+      "time_str": "12:38:15",
+      "people": 1,
+      "risk": 23.7
+    },
+    {
+      "timestamp": 1796886495.4771528,
+      "time_str": "12:38:15",
+      "people": 1,
+      "risk": 26.0
+    },
+    {
+      "timestamp": 1796886495.5399692,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886495.6010325,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886495.6588519,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886495.7259464,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886495.798788,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886495.863656,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886495.927854,
+      "time_str": "12:38:15",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886495.990274,
+      "time_str": "12:38:15",
+      "people": 1,
+      "risk": 28.0
+    },
+    {
+      "timestamp": 1796886496.0686944,
+      "time_str": "12:38:16",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886496.1203003,
+      "time_str": "12:38:16",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886496.17431,
+      "time_str": "12:38:16",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886496.2277184,
+      "time_str": "12:38:16",
+      "people": 2,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886496.3094375,
+      "time_str": "12:38:16",
+      "people": 2,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886496.3859818,
+      "time_str": "12:38:16",
+      "people": 3,
+      "risk": 13.8
+    },
+    {
+      "timestamp": 1796886496.4541962,
+      "time_str": "12:38:16",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886496.5274909,
+      "time_str": "12:38:16",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886496.5970635,
+      "time_str": "12:38:16",
+      "people": 1,
+      "risk": 0.7
+    },
+    {
+      "timestamp": 1796886496.6731808,
+      "time_str": "12:38:16",
+      "people": 1,
+      "risk": 0.9
+    },
+    {
+      "timestamp": 1796886496.7381608,
+      "time_str": "12:38:16",
+      "people": 1,
+      "risk": 11.9
+    },
+    {
+      "timestamp": 1796886496.8015475,
+      "time_str": "12:38:16",
+      "people": 1,
+      "risk": 1.3
+    },
+    {
+      "timestamp": 1796886496.8680701,
+      "time_str": "12:38:16",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886496.9292023,
+      "time_str": "12:38:16",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886496.9838593,
+      "time_str": "12:38:16",
+      "people": 3,
+      "risk": 28.5
+    },
+    {
+      "timestamp": 1796886497.061185,
+      "time_str": "12:38:17",
+      "people": 2,
+      "risk": 27.1
+    },
+    {
+      "timestamp": 1796886497.1278932,
+      "time_str": "12:38:17",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886497.1862564,
+      "time_str": "12:38:17",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886497.2662592,
+      "time_str": "12:38:17",
+      "people": 3,
+      "risk": 16.7
+    },
+    {
+      "timestamp": 1796886497.33923,
+      "time_str": "12:38:17",
+      "people": 2,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886497.460039,
+      "time_str": "12:38:17",
+      "people": 2,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886497.5546148,
+      "time_str": "12:38:17",
+      "people": 2,
+      "risk": 25.2
+    },
+    {
+      "timestamp": 1796886497.6419804,
+      "time_str": "12:38:17",
+      "people": 3,
+      "risk": 21.6
+    },
+    {
+      "timestamp": 1796886497.7330284,
+      "time_str": "12:38:17",
+      "people": 1,
+      "risk": 27.9
+    },
+    {
+      "timestamp": 1796886497.8422565,
+      "time_str": "12:38:17",
+      "people": 1,
+      "risk": 26.7
+    },
+    {
+      "timestamp": 1796886498.0393093,
+      "time_str": "12:38:18",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886498.165766,
+      "time_str": "12:38:18",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886498.2803018,
+      "time_str": "12:38:18",
+      "people": 1,
+      "risk": 12.4
+    },
+    {
+      "timestamp": 1796886498.3744514,
+      "time_str": "12:38:18",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886498.4964833,
+      "time_str": "12:38:18",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886498.5750895,
+      "time_str": "12:38:18",
+      "people": 5,
+      "risk": 29.1
+    },
+    {
+      "timestamp": 1796886498.6561246,
+      "time_str": "12:38:18",
+      "people": 4,
+      "risk": 1.2
+    },
+    {
+      "timestamp": 1796886498.8310258,
+      "time_str": "12:38:18",
+      "people": 2,
+      "risk": 15.4
+    },
+    {
+      "timestamp": 1796886498.9249563,
+      "time_str": "12:38:18",
+      "people": 3,
+      "risk": 27.6
+    },
+    {
+      "timestamp": 1796886499.0430949,
+      "time_str": "12:38:19",
+      "people": 3,
+      "risk": 28.9
+    },
+    {
+      "timestamp": 1796886499.1441042,
+      "time_str": "12:38:19",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886499.2243974,
+      "time_str": "12:38:19",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886499.3041098,
+      "time_str": "12:38:19",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886499.4821937,
+      "time_str": "12:38:19",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886499.7739499,
+      "time_str": "12:38:19",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886499.906922,
+      "time_str": "12:38:19",
+      "people": 2,
+      "risk": 7.0
+    },
+    {
+      "timestamp": 1796886500.460139,
+      "time_str": "12:38:20",
+      "people": 1,
+      "risk": 15.4
+    },
+    {
+      "timestamp": 1796886501.062741,
+      "time_str": "12:38:21",
+      "people": 1,
+      "risk": 10.8
+    },
+    {
+      "timestamp": 1796886501.1225917,
+      "time_str": "12:38:21",
+      "people": 5,
+      "risk": 31.9
+    },
+    {
+      "timestamp": 1796886501.1905122,
+      "time_str": "12:38:21",
+      "people": 5,
+      "risk": 28.9
+    },
+    {
+      "timestamp": 1796886501.2879066,
+      "time_str": "12:38:21",
+      "people": 3,
+      "risk": 19.0
+    },
+    {
+      "timestamp": 1796886501.4454591,
+      "time_str": "12:38:21",
+      "people": 3,
+      "risk": 18.1
+    },
+    {
+      "timestamp": 1796886501.513734,
+      "time_str": "12:38:21",
+      "people": 3,
+      "risk": 25.6
+    },
+    {
+      "timestamp": 1796886501.585887,
+      "time_str": "12:38:21",
+      "people": 3,
+      "risk": 15.4
+    },
+    {
+      "timestamp": 1796886501.6525576,
+      "time_str": "12:38:21",
+      "people": 3,
+      "risk": 23.9
+    },
+    {
+      "timestamp": 1796886501.7361386,
+      "time_str": "12:38:21",
+      "people": 3,
+      "risk": 16.3
+    },
+    {
+      "timestamp": 1796886501.8056164,
+      "time_str": "12:38:21",
+      "people": 4,
+      "risk": 19.6
+    },
+    {
+      "timestamp": 1796886501.884674,
+      "time_str": "12:38:21",
+      "people": 3,
+      "risk": 37.3
+    },
+    {
+      "timestamp": 1796886501.9654534,
+      "time_str": "12:38:21",
+      "people": 4,
+      "risk": 33.4
+    },
+    {
+      "timestamp": 1796886502.1090348,
+      "time_str": "12:38:22",
+      "people": 3,
+      "risk": 33.1
+    },
+    {
+      "timestamp": 1796886502.2355673,
+      "time_str": "12:38:22",
+      "people": 3,
+      "risk": 29.7
+    },
+    {
+      "timestamp": 1796886502.3868964,
+      "time_str": "12:38:22",
+      "people": 5,
+      "risk": 34.1
+    },
+    {
+      "timestamp": 1796886502.5230057,
+      "time_str": "12:38:22",
+      "people": 3,
+      "risk": 29.5
+    },
+    {
+      "timestamp": 1796886502.6326249,
+      "time_str": "12:38:22",
+      "people": 4,
+      "risk": 25.9
+    },
+    {
+      "timestamp": 1796886502.7904165,
+      "time_str": "12:38:22",
+      "people": 3,
+      "risk": 32.6
+    },
+    {
+      "timestamp": 1796886502.9309194,
+      "time_str": "12:38:22",
+      "people": 2,
+      "risk": 26.0
+    },
+    {
+      "timestamp": 1796886503.013936,
+      "time_str": "12:38:23",
+      "people": 3,
+      "risk": 32.8
+    },
+    {
+      "timestamp": 1796886503.0984986,
+      "time_str": "12:38:23",
+      "people": 2,
+      "risk": 24.2
+    },
+    {
+      "timestamp": 1796886503.174051,
+      "time_str": "12:38:23",
+      "people": 2,
+      "risk": 13.1
+    },
+    {
+      "timestamp": 1796886503.2624302,
+      "time_str": "12:38:23",
+      "people": 2,
+      "risk": 24.3
+    },
+    {
+      "timestamp": 1796886503.3277974,
+      "time_str": "12:38:23",
+      "people": 4,
+      "risk": 31.9
+    },
+    {
+      "timestamp": 1796886503.4040904,
+      "time_str": "12:38:23",
+      "people": 3,
+      "risk": 24.7
+    },
+    {
+      "timestamp": 1796886503.4727407,
+      "time_str": "12:38:23",
+      "people": 4,
+      "risk": 14.1
+    },
+    {
+      "timestamp": 1796886503.5473945,
+      "time_str": "12:38:23",
+      "people": 2,
+      "risk": 14.0
+    },
+    {
+      "timestamp": 1796886503.6246464,
+      "time_str": "12:38:23",
+      "people": 1,
+      "risk": 11.5
+    },
+    {
+      "timestamp": 1796886503.710893,
+      "time_str": "12:38:23",
+      "people": 3,
+      "risk": 18.7
+    },
+    {
+      "timestamp": 1796886503.7868772,
+      "time_str": "12:38:23",
+      "people": 3,
+      "risk": 11.9
+    },
+    {
+      "timestamp": 1796886503.8820841,
+      "time_str": "12:38:23",
+      "people": 2,
+      "risk": 1.5
+    },
+    {
+      "timestamp": 1796886503.9758704,
+      "time_str": "12:38:23",
+      "people": 3,
+      "risk": 26.9
+    },
+    {
+      "timestamp": 1796886504.1019504,
+      "time_str": "12:38:24",
+      "people": 3,
+      "risk": 33.7
+    },
+    {
+      "timestamp": 1796886504.1745694,
+      "time_str": "12:38:24",
+      "people": 2,
+      "risk": 16.3
+    },
+    {
+      "timestamp": 1796886504.2486718,
+      "time_str": "12:38:24",
+      "people": 2,
+      "risk": 23.8
+    },
+    {
+      "timestamp": 1796886504.3319166,
+      "time_str": "12:38:24",
+      "people": 2,
+      "risk": 30.9
+    },
+    {
+      "timestamp": 1796886504.3960764,
+      "time_str": "12:38:24",
+      "people": 3,
+      "risk": 25.6
+    },
+    {
+      "timestamp": 1796886504.4653306,
+      "time_str": "12:38:24",
+      "people": 2,
+      "risk": 30.3
+    },
+    {
+      "timestamp": 1796886504.531842,
+      "time_str": "12:38:24",
+      "people": 1,
+      "risk": 12.6
+    },
+    {
+      "timestamp": 1796886504.6014342,
+      "time_str": "12:38:24",
+      "people": 1,
+      "risk": 14.0
+    },
+    {
+      "timestamp": 1796886504.6684647,
+      "time_str": "12:38:24",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886504.7465308,
+      "time_str": "12:38:24",
+      "people": 3,
+      "risk": 0.8
+    },
+    {
+      "timestamp": 1796886504.8095448,
+      "time_str": "12:38:24",
+      "people": 3,
+      "risk": 0.9
+    },
+    {
+      "timestamp": 1796886504.8776908,
+      "time_str": "12:38:24",
+      "people": 3,
+      "risk": 24.0
+    },
+    {
+      "timestamp": 1796886504.939143,
+      "time_str": "12:38:24",
+      "people": 3,
+      "risk": 35.6
+    },
+    {
+      "timestamp": 1796886505.0301216,
+      "time_str": "12:38:25",
+      "people": 3,
+      "risk": 14.2
+    },
+    {
+      "timestamp": 1796886505.1025698,
+      "time_str": "12:38:25",
+      "people": 1,
+      "risk": 11.5
+    },
+    {
+      "timestamp": 1796886505.1599574,
+      "time_str": "12:38:25",
+      "people": 4,
+      "risk": 33.7
+    },
+    {
+      "timestamp": 1796886505.2323484,
+      "time_str": "12:38:25",
+      "people": 3,
+      "risk": 23.1
+    },
+    {
+      "timestamp": 1796886505.2987015,
+      "time_str": "12:38:25",
+      "people": 3,
+      "risk": 13.9
+    },
+    {
+      "timestamp": 1796886505.3697417,
+      "time_str": "12:38:25",
+      "people": 1,
+      "risk": 10.8
+    },
+    {
+      "timestamp": 1796886505.4366047,
+      "time_str": "12:38:25",
+      "people": 3,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886505.4977334,
+      "time_str": "12:38:25",
+      "people": 3,
+      "risk": 21.9
+    },
+    {
+      "timestamp": 1796886505.5631309,
+      "time_str": "12:38:25",
+      "people": 2,
+      "risk": 35.1
+    },
+    {
+      "timestamp": 1796886505.6382837,
+      "time_str": "12:38:25",
+      "people": 2,
+      "risk": 27.8
+    },
+    {
+      "timestamp": 1796886505.6955764,
+      "time_str": "12:38:25",
+      "people": 3,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886505.7581847,
+      "time_str": "12:38:25",
+      "people": 3,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886505.830857,
+      "time_str": "12:38:25",
+      "people": 4,
+      "risk": 16.3
+    },
+    {
+      "timestamp": 1796886505.9192283,
+      "time_str": "12:38:25",
+      "people": 1,
+      "risk": 13.0
+    },
+    {
+      "timestamp": 1796886506.0279684,
+      "time_str": "12:38:26",
+      "people": 4,
+      "risk": 31.1
+    },
+    {
+      "timestamp": 1796886506.1029673,
+      "time_str": "12:38:26",
+      "people": 1,
+      "risk": 27.1
+    },
+    {
+      "timestamp": 1796886506.1726406,
+      "time_str": "12:38:26",
+      "people": 3,
+      "risk": 32.8
+    },
+    {
+      "timestamp": 1796886506.2422996,
+      "time_str": "12:38:26",
+      "people": 3,
+      "risk": 21.8
+    },
+    {
+      "timestamp": 1796886506.316541,
+      "time_str": "12:38:26",
+      "people": 4,
+      "risk": 14.3
+    },
+    {
+      "timestamp": 1796886506.415008,
+      "time_str": "12:38:26",
+      "people": 2,
+      "risk": 0.4
+    },
+    {
+      "timestamp": 1796886506.4885237,
+      "time_str": "12:38:26",
+      "people": 3,
+      "risk": 20.6
+    },
+    {
+      "timestamp": 1796886506.555765,
+      "time_str": "12:38:26",
+      "people": 3,
+      "risk": 12.5
+    },
+    {
+      "timestamp": 1796886506.6318557,
+      "time_str": "12:38:26",
+      "people": 3,
+      "risk": 32.4
+    },
+    {
+      "timestamp": 1796886506.7051218,
+      "time_str": "12:38:26",
+      "people": 2,
+      "risk": 32.2
+    },
+    {
+      "timestamp": 1796886506.7779584,
+      "time_str": "12:38:26",
+      "people": 3,
+      "risk": 19.3
+    },
+    {
+      "timestamp": 1796886506.867279,
+      "time_str": "12:38:26",
+      "people": 8,
+      "risk": 30.2
+    },
+    {
+      "timestamp": 1796886506.9321918,
+      "time_str": "12:38:26",
+      "people": 8,
+      "risk": 15.9
+    },
+    {
+      "timestamp": 1796886507.0065486,
+      "time_str": "12:38:27",
+      "people": 3,
+      "risk": 12.3
+    },
+    {
+      "timestamp": 1796886507.082605,
+      "time_str": "12:38:27",
+      "people": 4,
+      "risk": 29.9
+    },
+    {
+      "timestamp": 1796886507.1498363,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 8.0
+    },
+    {
+      "timestamp": 1796886507.2126245,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 24.7
+    },
+    {
+      "timestamp": 1796886507.2888033,
+      "time_str": "12:38:27",
+      "people": 2,
+      "risk": 27.7
+    },
+    {
+      "timestamp": 1796886507.3612387,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 27.8
+    },
+    {
+      "timestamp": 1796886507.4322488,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 1.7
+    },
+    {
+      "timestamp": 1796886507.4958625,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 1.3
+    },
+    {
+      "timestamp": 1796886507.548427,
+      "time_str": "12:38:27",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886507.6171086,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886507.6746428,
+      "time_str": "12:38:27",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886507.736849,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 1.6
+    },
+    {
+      "timestamp": 1796886507.8000827,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 25.1
+    },
+    {
+      "timestamp": 1796886507.8574114,
+      "time_str": "12:38:27",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886507.9164822,
+      "time_str": "12:38:27",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886507.9806714,
+      "time_str": "12:38:27",
+      "people": 1,
+      "risk": 26.1
+    },
+    {
+      "timestamp": 1796886508.0644143,
+      "time_str": "12:38:28",
+      "people": 2,
+      "risk": 0.4
+    },
+    {
+      "timestamp": 1796886508.1249156,
+      "time_str": "12:38:28",
+      "people": 1,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886508.186208,
+      "time_str": "12:38:28",
+      "people": 3,
+      "risk": 7.7
+    },
+    {
+      "timestamp": 1796886508.2509024,
+      "time_str": "12:38:28",
+      "people": 2,
+      "risk": 16.1
+    },
+    {
+      "timestamp": 1796886508.3291833,
+      "time_str": "12:38:28",
+      "people": 2,
+      "risk": 17.4
+    },
+    {
+      "timestamp": 1796886508.3897293,
+      "time_str": "12:38:28",
+      "people": 2,
+      "risk": 12.0
+    },
+    {
+      "timestamp": 1796886508.4573877,
+      "time_str": "12:38:28",
+      "people": 2,
+      "risk": 0.5
+    },
+    {
+      "timestamp": 1796886508.5180926,
+      "time_str": "12:38:28",
+      "people": 3,
+      "risk": 31.2
+    },
+    {
+      "timestamp": 1796886508.5926583,
+      "time_str": "12:38:28",
+      "people": 3,
+      "risk": 26.9
+    },
+    {
+      "timestamp": 1796886508.6444466,
+      "time_str": "12:38:28",
+      "people": 1,
+      "risk": 11.8
+    },
+    {
+      "timestamp": 1796886508.7069938,
+      "time_str": "12:38:28",
+      "people": 2,
+      "risk": 13.3
+    },
+    {
+      "timestamp": 1796886508.7749507,
+      "time_str": "12:38:28",
+      "people": 1,
+      "risk": 1.3
+    },
+    {
+      "timestamp": 1796886508.8453526,
+      "time_str": "12:38:28",
+      "people": 1,
+      "risk": 13.4
+    },
+    {
+      "timestamp": 1796886508.898959,
+      "time_str": "12:38:28",
+      "people": 1,
+      "risk": 2.0
+    },
+    {
+      "timestamp": 1796886508.960013,
+      "time_str": "12:38:28",
+      "people": 2,
+      "risk": 28.6
+    },
+    {
+      "timestamp": 1796886509.034794,
+      "time_str": "12:38:29",
+      "people": 2,
+      "risk": 31.9
+    },
+    {
+      "timestamp": 1796886509.1170263,
+      "time_str": "12:38:29",
+      "people": 1,
+      "risk": 12.5
+    },
+    {
+      "timestamp": 1796886509.1870441,
+      "time_str": "12:38:29",
+      "people": 0,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886509.2954652,
+      "time_str": "12:38:29",
+      "people": 1,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886509.3653986,
+      "time_str": "12:38:29",
+      "people": 1,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886509.4445858,
+      "time_str": "12:38:29",
+      "people": 3,
+      "risk": 29.8
+    },
+    {
+      "timestamp": 1796886509.5148056,
+      "time_str": "12:38:29",
+      "people": 2,
+      "risk": 16.6
+    },
+    {
+      "timestamp": 1796886509.5840542,
+      "time_str": "12:38:29",
+      "people": 1,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886509.645325,
+      "time_str": "12:38:29",
+      "people": 1,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886509.709197,
+      "time_str": "12:38:29",
+      "people": 2,
+      "risk": 15.2
+    },
+    {
+      "timestamp": 1796886509.7731304,
+      "time_str": "12:38:29",
+      "people": 2,
+      "risk": 10.9
+    },
+    {
+      "timestamp": 1796886509.840448,
+      "time_str": "12:38:29",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886509.903007,
+      "time_str": "12:38:29",
+      "people": 1,
+      "risk": 12.2
+    },
+    {
+      "timestamp": 1796886509.9824662,
+      "time_str": "12:38:29",
+      "people": 2,
+      "risk": 32.6
+    },
+    {
+      "timestamp": 1796886510.0764532,
+      "time_str": "12:38:30",
+      "people": 1,
+      "risk": 0.2
+    },
+    {
+      "timestamp": 1796886510.1458836,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886510.2106347,
+      "time_str": "12:38:30",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886510.299342,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.3637874,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.4445882,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.5059488,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.582504,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.675695,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.7486825,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.823166,
+      "time_str": "12:38:30",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886510.8970425,
+      "time_str": "12:38:30",
+      "people": 1,
+      "risk": 11.6
+    },
+    {
+      "timestamp": 1796886510.9661067,
+      "time_str": "12:38:30",
+      "people": 1,
+      "risk": 1.2
+    },
+    {
+      "timestamp": 1796886511.0475628,
+      "time_str": "12:38:31",
+      "people": 1,
+      "risk": 0.9
+    },
+    {
+      "timestamp": 1796886511.11563,
+      "time_str": "12:38:31",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886511.1835446,
+      "time_str": "12:38:31",
+      "people": 1,
+      "risk": 27.7
+    },
+    {
+      "timestamp": 1796886511.2524426,
+      "time_str": "12:38:31",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886511.322275,
+      "time_str": "12:38:31",
+      "people": 0,
+      "risk": 0.3
+    },
+    {
+      "timestamp": 1796886511.389764,
+      "time_str": "12:38:31",
+      "people": 1,
+      "risk": 7.4
+    },
+    {
+      "timestamp": 1796886511.4727314,
+      "time_str": "12:38:31",
+      "people": 1,
+      "risk": 15.9
+    },
+    {
+      "timestamp": 1796886511.5480072,
+      "time_str": "12:38:31",
+      "people": 1,
+      "risk": 27.1
+    },
+    {
+      "timestamp": 1796886511.611086,
+      "time_str": "12:38:31",
+      "people": 4,
+      "risk": 36.3
+    },
+    {
+      "timestamp": 1796886511.6748483,
+      "time_str": "12:38:31",
+      "people": 3,
+      "risk": 31.4
+    },
+    {
+      "timestamp": 1796886511.7389514,
+      "time_str": "12:38:31",
+      "people": 3,
+      "risk": 31.2
+    },
+    {
+      "timestamp": 1796886511.837887,
+      "time_str": "12:38:31",
+      "people": 2,
+      "risk": 32.4
+    },
+    {
+      "timestamp": 1796886511.94033,
+      "time_str": "12:38:31",
+      "people": 1,
+      "risk": 15.7
+    },
+    {
+      "timestamp": 1796886512.0273921,
+      "time_str": "12:38:32",
+      "people": 1,
+      "risk": 8.7
+    },
+    {
+      "timestamp": 1796886512.1434655,
+      "time_str": "12:38:32",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886512.2205927,
+      "time_str": "12:38:32",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886512.2960114,
+      "time_str": "12:38:32",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886512.3807268,
+      "time_str": "12:38:32",
+      "people": 1,
+      "risk": 27.0
+    },
+    {
+      "timestamp": 1796886512.4569938,
+      "time_str": "12:38:32",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886512.5336778,
+      "time_str": "12:38:32",
+      "people": 3,
+      "risk": 26.4
+    },
+    {
+      "timestamp": 1796886512.6043408,
+      "time_str": "12:38:32",
+      "people": 2,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886512.676002,
+      "time_str": "12:38:32",
+      "people": 2,
+      "risk": 30.8
+    },
+    {
+      "timestamp": 1796886512.7398098,
+      "time_str": "12:38:32",
+      "people": 2,
+      "risk": 26.1
+    },
+    {
+      "timestamp": 1796886512.8328388,
+      "time_str": "12:38:32",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886512.9573169,
+      "time_str": "12:38:32",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886513.083572,
+      "time_str": "12:38:33",
+      "people": 1,
+      "risk": 36.7
+    },
+    {
+      "timestamp": 1796886513.1656935,
+      "time_str": "12:38:33",
+      "people": 1,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886513.2654195,
+      "time_str": "12:38:33",
+      "people": 0,
+      "risk": 0.0
+    },
+    {
+      "timestamp": 1796886513.332699,
+      "time_str": "12:38:33",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886513.4096596,
+      "time_str": "12:38:33",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886513.4915307,
+      "time_str": "12:38:33",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886513.5564342,
+      "time_str": "12:38:33",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886513.6732514,
+      "time_str": "12:38:33",
+      "people": 1,
+      "risk": 10.1
+    },
+    {
+      "timestamp": 1796886513.8320553,
+      "time_str": "12:38:33",
+      "people": 1,
+      "risk": 11.7
+    },
+    {
+      "timestamp": 1796886513.9780717,
+      "time_str": "12:38:33",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886514.1032302,
+      "time_str": "12:38:34",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886514.1901748,
+      "time_str": "12:38:34",
+      "people": 1,
+      "risk": 26.9
+    },
+    {
+      "timestamp": 1796886514.342239,
+      "time_str": "12:38:34",
+      "people": 1,
+      "risk": 15.7
+    },
+    {
+      "timestamp": 1796886514.4663434,
+      "time_str": "12:38:34",
+      "people": 1,
+      "risk": 10.4
+    },
+    {
+      "timestamp": 1796886514.5410764,
+      "time_str": "12:38:34",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886514.6265073,
+      "time_str": "12:38:34",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886514.7195935,
+      "time_str": "12:38:34",
+      "people": 1,
+      "risk": 12.6
+    },
+    {
+      "timestamp": 1796886514.7863696,
+      "time_str": "12:38:34",
+      "people": 1,
+      "risk": 1.3
+    },
+    {
+      "timestamp": 1796886514.8837726,
+      "time_str": "12:38:34",
+      "people": 0,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886514.9850934,
+      "time_str": "12:38:34",
+      "people": 1,
+      "risk": 0.1
+    },
+    {
+      "timestamp": 1796886515.1204128,
+      "time_str": "12:38:35",
+      "people": 2,
+      "risk": 14.0
+    },
+    {
+      "timestamp": 1796886515.2334726,
+      "time_str": "12:38:35",
+      "people": 2,
+      "risk": 7.3
+    }
+  ]
+}

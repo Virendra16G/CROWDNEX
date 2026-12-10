@@ -1,9 +1,12 @@
 import os
+import re
 import time
+import threading
 import json
 import csv
 from datetime import datetime
 from typing import List, Dict, Optional
+from core.paths import SESSIONS_DIR, resolve_path
 from src.utils.logger import logger
 
 class LiveMonitoringSession:
@@ -145,38 +148,55 @@ class SessionManager:
     Manages live monitoring sessions, persistence, and report exports.
     """
 
-    def __init__(self, storage_dir: str = "data/sessions"):
-        self.storage_dir = storage_dir
+    def __init__(self, storage_dir: Optional[str] = None):
+        self.storage_dir = resolve_path(storage_dir) if storage_dir else SESSIONS_DIR
         os.makedirs(self.storage_dir, exist_ok=True)
+        self._lock = threading.RLock()
         self.current_session: Optional[LiveMonitoringSession] = None
-        self.session_counter: int = 1
+        self.session_counter: int = self._next_counter_for_today()
+
+    def _next_counter_for_today(self) -> int:
+        """Continue numbering after any session files already stored today (no ID reuse after restart)."""
+        prefix = f"LIVE-{datetime.now().strftime('%Y%m%d')}-"
+        highest = 0
+        try:
+            for name in os.listdir(self.storage_dir):
+                m = re.match(re.escape(prefix) + r"(\d+)\.json$", name)
+                if m:
+                    highest = max(highest, int(m.group(1)))
+        except OSError:
+            pass
+        return highest + 1
 
     def create_session(self, source: str = "0", source_type: str = "LIVE") -> LiveMonitoringSession:
-        date_str = datetime.now().strftime("%Y%m%d")
-        session_id = f"LIVE-{date_str}-{self.session_counter:03d}"
-        self.session_counter += 1
+        with self._lock:
+            date_str = datetime.now().strftime("%Y%m%d")
+            session_id = f"LIVE-{date_str}-{self.session_counter:03d}"
+            self.session_counter += 1
 
-        self.current_session = LiveMonitoringSession(session_id, source, source_type)
-        logger.info(f"Created new monitoring session: {session_id}")
-        return self.current_session
+            self.current_session = LiveMonitoringSession(session_id, source, source_type)
+            logger.info(f"Created new monitoring session: {session_id}")
+            return self.current_session
 
     def get_current_session(self) -> Optional[LiveMonitoringSession]:
         return self.current_session
 
     def end_current_session(self) -> Optional[Dict]:
-        if not self.current_session:
-            return None
-        self.current_session.stop()
-        summary = self.current_session.get_summary()
+        """Ends the active session and returns its summary. Idempotent: returns None
+        if the current session was already ended (so it is never recorded twice)."""
+        with self._lock:
+            sess = self.current_session
+            if not sess or not sess.is_active:
+                return None
+            sess.stop()
+            summary = sess.get_summary()
+            timeline = list(sess.timeline_records)
 
         # Save session summary to JSON
         try:
-            filepath = os.path.join(self.storage_dir, f"{self.current_session.session_id}.json")
-            with open(filepath, "w") as f:
-                json.dump({
-                    "summary": summary,
-                    "timeline": self.current_session.timeline_records
-                }, f, indent=2)
+            filepath = os.path.join(self.storage_dir, f"{sess.session_id}.json")
+            with open(filepath, "w", encoding="utf-8") as f:
+                json.dump({"summary": summary, "timeline": timeline}, f, indent=2)
             logger.info(f"Saved session summary to {filepath}")
         except Exception as e:
             logger.error(f"Error saving session summary: {e}")
@@ -185,12 +205,21 @@ class SessionManager:
 
     def export_csv(self) -> str:
         """Generates standard CSV content from the active or last session snapshots."""
-        if not self.current_session or not self.current_session.zone_snapshots:
-            return "timestamp,zone,people_count,capacity,utilization,movement,counterflow,abnormal_movement,audio,risk_score,risk_level\n"
+        header = "timestamp,zone,people_count,capacity,utilization,movement,counterflow,abnormal_movement,audio,risk_score,risk_level"
+        sess = self.current_session
+        if not sess or not sess.zone_snapshots:
+            return header + "\n"
 
-        output_rows = ["timestamp,zone,people_count,capacity,utilization,movement,counterflow,abnormal_movement,audio,risk_score,risk_level"]
-        for s in self.current_session.zone_snapshots:
-            row = f"{s['timestamp']},{s['zone']},{s['people_count']},{s['capacity']},{s['utilization']},{s['movement']},{s['counterflow']},{s['abnormal_movement']},{s['audio']},{s['risk_score']},{s['risk_level']}"
-            output_rows.append(row)
+        def esc(v) -> str:
+            s = str(v)
+            if any(ch in s for ch in ',"\n'):
+                s = '"' + s.replace('"', '""') + '"'
+            return s
+
+        output_rows = [header]
+        for s in list(sess.zone_snapshots):
+            output_rows.append(",".join(esc(s[k]) for k in (
+                "timestamp", "zone", "people_count", "capacity", "utilization", "movement",
+                "counterflow", "abnormal_movement", "audio", "risk_score", "risk_level")))
 
         return "\n".join(output_rows)

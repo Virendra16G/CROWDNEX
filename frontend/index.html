@@ -3,143 +3,166 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CROWDNEX - Real-Time Crowd Safety & Command Center</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <title>CrowdNex — Intelligent Crowd Safety Platform</title>
+    <script>
+        window.applyCrowdNexTheme = function (theme) {
+            var resolved = theme === "light" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", resolved);
+            if (document.body) {
+                document.body.setAttribute("data-theme", resolved);
+            }
+            try { localStorage.setItem("crowdnex-theme", resolved); } catch (e) {}
+            ["themeLightBtn", "settingsThemeLightBtn"].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.toggle("active", resolved === "light");
+            });
+            ["themeDarkBtn", "settingsThemeDarkBtn"].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.toggle("active", resolved === "dark");
+            });
+            if (typeof window.drawChart === "function") {
+                try { window.drawChart(); } catch (e) {}
+            }
+            if (typeof window.drawCrowdHeatmap === "function") {
+                try { window.drawCrowdHeatmap(window.lastHeatmapData); } catch (e) {}
+            }
+            return resolved;
+        };
+        (function () {
+            var saved = "dark";
+            try {
+                var stored = localStorage.getItem("crowdnex-theme");
+                if (stored === "light" || stored === "dark") saved = stored;
+            } catch (e) {}
+            window.applyCrowdNexTheme(saved);
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/style.css?v=20261210a">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-        <div class="brand-header">
-            <h1>🛡️ CROWDNEX</h1>
-            <p>Real-Time Intelligent Crowd Platform</p>
-        </div>
-
-        <!-- OPERATING MODE SELECTOR -->
-        <div class="mode-section">
-            <div class="mode-label">Operating Mode</div>
-            <div class="mode-pills">
-                <div class="mode-pill active" data-mode="LIVE CAMERA">
-                    <span style="color:#10B981;">●</span> LIVE CAMERA
+    <!-- TOP WEBSITE NAVIGATION BAR -->
+    <header class="site-navbar">
+        <div class="navbar-inner">
+            <a class="brand-link" href="#overview" onclick="document.querySelector('.nav-item[data-tab=dashboard]').click(); return false;">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <circle cx="12" cy="11" r="2.5"/>
+                    </svg>
                 </div>
-                <div class="mode-pill" data-mode="VIDEO FILE">
-                    <span style="color:#3B82F6;">●</span> VIDEO FILE
+                <div class="brand-wordmark">
+                    <strong>CrowdNex</strong>
+                    <span>Safety Intelligence</span>
                 </div>
-                <div class="mode-pill" data-mode="DEMO SIMULATION">
-                    <span style="color:#F59E0B;">●</span> DEMO SIMULATION
+            </a>
+
+            <!-- Website Section Navigation -->
+            <nav class="nav-menu" aria-label="Primary Navigation">
+                <div class="nav-item active" data-tab="dashboard">Overview</div>
+                <div class="nav-item" data-tab="live">Live Stream</div>
+                <div class="nav-item" data-tab="facility">Zones Setup</div>
+                <div class="nav-item" data-tab="zones">Telemetry</div>
+                <div class="nav-item" data-tab="alerts">Incidents</div>
+                <div class="nav-item" data-tab="recommendations">Actions</div>
+                <div class="nav-item" data-tab="guards">Guards</div>
+                <div class="nav-item" data-tab="analytics">Reports</div>
+                <div class="nav-item" data-tab="settings">Settings</div>
+            </nav>
+
+            <!-- Mode Switcher & Live Status -->
+            <div class="navbar-right">
+                <div class="mode-pills" role="group" aria-label="Operating Mode">
+                    <div class="mode-pill active" data-mode="LIVE CAMERA">
+                        <span class="mode-dot" style="background:#10B981;"></span> Live
+                    </div>
+                    <div class="mode-pill" data-mode="VIDEO FILE">
+                        <span class="mode-dot" style="background:#3B82F6;"></span> Video
+                    </div>
+                    <div class="mode-pill" data-mode="DEMO SIMULATION">
+                        <span class="mode-dot" style="background:#F59E0B;"></span> Demo
+                    </div>
                 </div>
+                <span id="systemStatusBadge" class="live-badge badge-stopped">■ STOPPED</span>
+                <div id="systemClock" class="system-clock">00:00:00</div>
+                <div id="themeSwitch" class="theme-switch" role="group" aria-label="Color Theme">
+                    <button id="themeLightBtn" class="theme-btn" type="button" title="Switch to White Mode" aria-label="Switch to White Mode" onclick="window.applyCrowdNexTheme('light')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        <span>White</span>
+                    </button>
+                    <button id="themeDarkBtn" class="theme-btn active" type="button" title="Switch to Dark Mode" aria-label="Switch to Dark Mode" onclick="window.applyCrowdNexTheme('dark')">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                        <span>Dark</span>
+                    </button>
+                </div>
+                <span id="authAdminBadge" style="font-size:0.74rem; color:var(--text-muted); font-weight:600; padding:4px 8px; border:1px solid var(--border-subtle); border-radius:999px;">Admin</span>
+                <button id="btnLogout" class="btn btn-secondary btn-xs" type="button" onclick="logoutAction()" title="Sign out of CrowdNex">Logout</button>
             </div>
         </div>
+    </header>
 
-        <!-- NAVIGATION MENU -->
-        <nav class="nav-menu">
-            <div class="nav-item active" data-tab="dashboard">
-                <span>📊</span> Command Dashboard
-            </div>
-            <div class="nav-item" data-tab="live">
-                <span>🎥</span> Live Monitoring
-            </div>
-            <div class="nav-item" data-tab="facility">
-                <span>🏗️</span> Facility & Zones
-            </div>
-            <div class="nav-item" data-tab="zones">
-                <span>📍</span> Zone Telemetry
-            </div>
-            <div class="nav-item" data-tab="alerts">
-                <span>🚨</span> Alerts & Incidents
-            </div>
-            <div class="nav-item" data-tab="recommendations">
-                <span>💡</span> Action Recommendations
-            </div>
-            <div class="nav-item" data-tab="guards">
-                <span>👮</span> Guard Allocation
-            </div>
-            <div class="nav-item" data-tab="analytics">
-                <span>📈</span> Analytics & Reports
-            </div>
-            <div class="nav-item" data-tab="settings">
-                <span>⚙️</span> System Settings
-            </div>
-        </nav>
-
-        <div class="system-status-box">
-            SYSTEM ENGINE: <strong style="color:#10B981;">ONLINE</strong><br>
-            CROWDNEX v2.0 | High-Frequency Real-Time
-        </div>
-    </aside>
-
-    <!-- MAIN WORKSPACE -->
+    <!-- MAIN WEBSITE WORKSPACE -->
     <main class="workspace">
-        <!-- COMMAND HEADER -->
-        <header class="command-header">
-            <div class="header-left">
-                <h2>🛡️ CROWDNEX COMMAND CENTER</h2>
-                <p>
-                    Status: <span id="systemStatusBadge" class="live-badge badge-stopped">■ STOPPED</span>
-                    Mode: <span id="activeModeBadge" style="background:#1E293B; border:1px solid #374151; padding:2px 8px; border-radius:4px; font-weight:bold; color:#60A5FA;">● LIVE CAMERA</span>
-                    Microphone: <span id="audioStatusTag" style="color:#10B981; font-weight:bold;">Normal</span>
-                </p>
-            </div>
-            <div class="header-right">
-                <div>
-                    <div style="font-size:0.75rem; color:var(--text-muted);">SYSTEM CLOCK</div>
-                    <div id="systemClock" class="system-clock">12:00:00 UTC</div>
+        <div class="page-subheader">
+            <div class="page-title-group">
+                <h1>Operations Overview</h1>
+                <div class="page-meta-row">
+                    <span>Mode: <span id="activeModeBadge" class="meta-pill">● LIVE CAMERA</span></span>
+                    <span>Audio: <strong id="audioStatusTag" style="color:var(--text-main);">Standby</strong></span>
                 </div>
             </div>
-        </header>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button id="btnOpenSetupModal" class="btn btn-primary" onclick="openSetupModal(currentMode === 'VIDEO FILE' ? 'VIDEO' : 'LIVE')">Configure Session</button>
+                <a href="/api/export/csv" class="btn btn-secondary">Export CSV</a>
+            </div>
+        </div>
 
         <div class="content-container">
 
-            <!-- TAB 1: COMMAND DASHBOARD -->
+            <!-- TAB 1: COMMAND OVERVIEW -->
             <div id="tab_dashboard" class="tab-content active">
-                
-                <!-- CONTROL TOOLBAR -->
+
+                <!-- STREAM / VIDEO SOURCE TOOLBAR -->
                 <div class="control-toolbar">
-                    <!-- Live Camera Controls Row -->
                     <div id="liveControlsRow" class="toolbar-inputs">
-                        <label style="font-size:0.85rem; font-weight:700; color:var(--text-muted);">Physical Camera:</label>
+                        <span class="toolbar-label">Camera Source</span>
                         <select id="cameraSelect" class="form-select">
                             <option value="0">Camera 0 (Default Webcam)</option>
                         </select>
                         <div class="btn-group">
-                            <button id="btnOpenSetupModal" class="btn btn-primary" style="background:linear-gradient(135deg, #2563EB, #1D4ED8); border:1px solid #60A5FA; font-weight:700;" onclick="openSetupModal('LIVE')">⚙️ CONFIGURE SESSION & GUARDS</button>
-                            <button id="btnStartCam" class="btn btn-start" onclick="startCameraAction()">▶ START CAMERA</button>
-                            <button class="btn btn-pause" onclick="pauseCameraAction()">⏸ PAUSE</button>
-                            <button class="btn btn-primary" onclick="resumeCameraAction()">▶ RESUME</button>
-                            <button class="btn btn-stop" onclick="stopCameraAction()">⏹ STOP CAMERA</button>
+                            <button id="btnStartCam" class="btn btn-start" onclick="startCameraAction()">Start Camera</button>
+                            <button class="btn btn-pause" onclick="pauseCameraAction()">Pause</button>
+                            <button class="btn btn-secondary" onclick="resumeCameraAction()">Resume</button>
+                            <button class="btn btn-stop" onclick="stopCameraAction()">Stop</button>
                         </div>
                     </div>
 
-                    <!-- Video File Controls Row -->
-                    <div id="videoFileControlsRow" class="toolbar-inputs" style="display:none; flex-wrap:wrap; gap:8px;">
-                        <input type="text" id="streamUrlInput" class="form-input" placeholder="Enter video path (e.g. C:\Users\Shankar\Downloads\platform .mp4)" style="width:340px;">
+                    <div id="videoFileControlsRow" class="toolbar-inputs" style="display:none;">
+                        <input type="text" id="streamUrlInput" class="form-input" placeholder="Browse video file or enter path..." style="width:270px;">
                         <input type="file" id="videoFileInputDirect" accept="video/*" style="display:none;" onchange="handleDirectVideoUpload(this)">
-                        <button class="btn btn-secondary" onclick="document.getElementById('videoFileInputDirect').click()">📁 BROWSE FILE</button>
-                        <button class="btn btn-secondary" onclick="fetchVideoMetadataDirect()">🔍 METADATA</button>
-                        <button class="btn btn-primary" style="background:linear-gradient(135deg, #10B981, #059669); border:1px solid #34D399; font-weight:800;" onclick="triggerCompleteVideoAnalysis()">▶ ANALYZE COMPLETE VIDEO (100%)</button>
-                        <button class="btn btn-primary" style="background:linear-gradient(135deg, #2563EB, #1D4ED8); border:1px solid #60A5FA; font-weight:700;" onclick="openSetupModal('VIDEO')">⚙️ CONFIGURE VIDEO & GUARDS</button>
-                        <button class="btn btn-primary" onclick="connectStreamAction()">⚡ LIVE STREAM</button>
-                        <button class="btn btn-stop" onclick="stopCameraAction()">⏹ STOP</button>
-                    </div>
-
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <a href="/api/export/csv" class="btn btn-secondary" style="text-decoration:none;">📥 EXPORT CSV</a>
+                        <button class="btn btn-secondary" onclick="document.getElementById('videoFileInputDirect').click()">Browse Video</button>
+                        <span class="toolbar-label" style="margin-left:4px;">Total Guards</span>
+                        <input type="number" id="videoTotalGuardsInput" class="form-input" value="12" min="1" max="500" style="width:68px; text-align:center; font-weight:700; color:var(--tone-amber);" onchange="syncAndApplyGuardBudget(this.value)">
+                        <button class="btn btn-secondary" onclick="fetchVideoMetadataDirect()">Metadata</button>
+                        <button class="btn btn-start" onclick="triggerCompleteVideoAnalysis()">Analyze Full Video</button>
+                        <button class="btn btn-primary" onclick="connectStreamAction()">Live Stream</button>
+                        <button class="btn btn-stop" onclick="stopCameraAction()">Stop</button>
                     </div>
                 </div>
 
-                <!-- Video Metadata Card (Visible when video path is set or queried) -->
+                <!-- VIDEO METADATA CARD -->
                 <div id="videoMetadataCard" class="video-meta-card" style="display:none;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-weight:700; font-size:0.85rem; color:var(--color-blue-glow);">🎞️ VIDEO FILE METADATA</span>
-                        <span id="metaStatusBadge" style="font-size:0.75rem; color:var(--text-muted);">Loaded</span>
+                        <span style="font-weight:700; font-size:0.84rem; color:var(--accent-glow);">Video Source Details</span>
+                        <span id="metaStatusBadge" style="font-size:0.75rem; color:var(--color-safe); font-weight:600;">Ready</span>
                     </div>
                     <div class="video-meta-grid">
                         <div class="video-meta-item">
                             <div class="video-meta-label">File Name</div>
-                            <div id="metaFileName" class="video-meta-val" style="font-size:0.85rem; word-break:break-all;">-</div>
+                            <div id="metaFileName" class="video-meta-val" style="font-size:0.84rem; word-break:break-all;">-</div>
                         </div>
                         <div class="video-meta-item">
                             <div class="video-meta-label">Duration</div>
@@ -160,188 +183,251 @@
                     </div>
                 </div>
 
-                <!-- Multi-Stage Complete Video Analysis Tracker -->
+                <!-- ADMIN GUARD DEPLOYMENT CONFIGURATION (BEFORE ANALYSIS) -->
+                <div id="videoDeployConfigCard" class="surface-card" style="display:none; margin-top:12px; border:1px solid var(--tone-blue); background:rgba(59,130,246,0.06);">
+                    <div class="card-header-row" style="margin-bottom:10px;">
+                        <div>
+                            <h3 style="margin:0; font-size:0.95rem; color:var(--accent-glow);">Admin Guard Deployment Configuration</h3>
+                            <div class="card-subtitle">Confirm how many database-registered guards to deploy before starting AI video analysis</div>
+                        </div>
+                        <span id="deployConfigSessionTag" class="badge-pill" style="background:rgba(59,130,246,0.16); color:var(--tone-blue);">Awaiting Confirmation</span>
+                    </div>
+                    <div class="guard-overview-5grid" style="grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); margin-bottom:12px;">
+                        <div class="kpi-card">
+                            <div class="kpi-title">Total Available (DB)</div>
+                            <div id="deployTotalAvailableVal" class="kpi-value" style="color:var(--tone-emerald);">20</div>
+                            <div class="kpi-sub">Registered &amp; Ready</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title">Guards to Deploy</div>
+                            <input type="number" id="deployApprovedCountInput" class="form-input" value="12" min="1" max="500" style="width:100%; margin-top:4px; text-align:center; font-size:1.15rem; font-weight:700; color:var(--tone-amber);" oninput="updateDeployConfigPreview()">
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title">Remaining Undeployed</div>
+                            <div id="deployUndeployedPreview" class="kpi-value" style="color:var(--tone-blue);">8</div>
+                            <div class="kpi-sub">Kept Available in Reserve</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <div id="deployValidationMsg" style="font-size:0.8rem; color:var(--tone-emerald); font-weight:600;">Ready: Approved deployment within available database capacity.</div>
+                        <button id="btnConfirmDeployAndAnalyze" class="btn btn-start" type="button" onclick="confirmAndStartVideoAnalysis()">Confirm &amp; Start Video Analysis</button>
+                    </div>
+                </div>
+
+                <!-- MULTI-STAGE COMPLETE VIDEO PROGRESS -->
                 <div id="videoProgressTracker" class="stage-tracker-container" style="display:none;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <div style="font-weight:800; font-size:0.9rem; color:var(--text-main); display:flex; align-items:center; gap:8px;">
-                            <span>⚙️ COMPLETE VIDEO ANALYSIS PIPELINE</span>
-                            <span id="videoAnalysisStatusPill" style="background:#2563EB; color:#FFF; padding:2px 8px; border-radius:4px; font-size:0.75rem;">PROCESSING</span>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div style="font-weight:700; font-size:0.88rem; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+                            <span>Video Analysis Pipeline</span>
+                            <span id="videoAnalysisStatusPill" style="background:#3B82F6; color:#FFF; padding:2px 9px; border-radius:999px; font-size:0.7rem;">PROCESSING</span>
                         </div>
-                        <div style="font-size:0.85rem; font-weight:800; color:var(--color-blue-glow);">
+                        <div style="font-size:0.84rem; font-weight:700; color:var(--accent-glow);">
                             <span id="videoProgressPctText">0%</span>
-                            <span id="videoProgressFramesText" style="font-size:0.75rem; color:var(--text-muted); margin-left:8px;">(0 / 0 frames)</span>
+                            <span id="videoProgressFramesText" style="font-size:0.74rem; color:var(--text-muted); margin-left:6px;">(0 / 0 frames)</span>
                         </div>
                     </div>
-
-                    <!-- Visual Stage Indicator Pills -->
                     <div class="stage-pills-row">
-                        <div id="stagePill_DETECTION" class="stage-pill active">1. PERSON DETECTION</div>
-                        <div id="stagePill_TRACKING" class="stage-pill">2. OBJECT TRACKING</div>
-                        <div id="stagePill_ZONES" class="stage-pill">3. ZONE ANALYSIS</div>
-                        <div id="stagePill_DENSITY" class="stage-pill">4. DENSITY ANALYSIS</div>
-                        <div id="stagePill_MOVEMENT" class="stage-pill">5. MOVEMENT ANALYSIS</div>
-                        <div id="stagePill_RISK" class="stage-pill">6. RISK ANALYSIS</div>
+                        <div id="stagePill_DETECTION" class="stage-pill active">1. Detection</div>
+                        <div id="stagePill_TRACKING" class="stage-pill">2. Tracking</div>
+                        <div id="stagePill_ZONES" class="stage-pill">3. Zones</div>
+                        <div id="stagePill_DENSITY" class="stage-pill">4. Density</div>
+                        <div id="stagePill_MOVEMENT" class="stage-pill">5. Motion</div>
+                        <div id="stagePill_RISK" class="stage-pill">6. Risk</div>
                     </div>
-
-                    <!-- Dynamic Progress Bar -->
                     <div class="analysis-progress-bar-bg">
                         <div id="videoProgressBarFill" class="analysis-progress-bar-fill"></div>
                     </div>
-                    <div id="videoStageDetailText" style="font-size:0.8rem; color:var(--text-muted); font-style:italic;">
-                        Initializing multi-stage deep video evaluation...
+                    <div id="videoStageDetailText" style="font-size:0.78rem; color:var(--text-muted);">
+                        Initializing multi-stage video evaluation...
                     </div>
                 </div>
 
-                <!-- Complete Video Frozen Results Banner -->
-                <div id="videoCompleteBanner" class="reallocation-banner" style="display:none; background:rgba(16, 185, 129, 0.15); border-left:4px solid #10B981; justify-content:space-between;">
+                <!-- COMPLETE VIDEO FINALIZED BANNER -->
+                <div id="videoCompleteBanner" class="reallocation-banner" style="display:none; background:rgba(16, 185, 129, 0.10); border-color:rgba(16, 185, 129, 0.35); border-left-color:#10B981; justify-content:space-between;">
                     <div>
-                        <strong style="color:#10B981;">✓ 100% COMPLETE VIDEO ANALYSIS FINALIZED</strong>
-                        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
-                            The complete video timeline has been evaluated. Recommended actions and alerts are frozen for stable decision support.
+                        <strong style="color:var(--tone-emerald);">Full Video Analysis Complete</strong>
+                        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
+                            Timeline metrics, incidents, and tactical guard allocation are finalized.
                         </div>
                     </div>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <input type="number" id="quickReallocateInput" class="form-input" value="10" min="1" max="100" style="width:70px; text-align:center; font-weight:800; color:#F59E0B;">
-                        <button class="btn btn-primary" style="font-size:0.8rem; padding:6px 12px; background:#F59E0B; border-color:#D97706; color:#000; font-weight:800;" onclick="quickReallocateVideoGuards()">👮 REALLOCATE GUARDS</button>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <input type="number" id="quickReallocateInput" class="form-input" value="10" min="1" max="100" style="width:68px; text-align:center; font-weight:700; color:var(--tone-amber);">
+                        <button class="btn btn-accent-amber" onclick="quickReallocateVideoGuards()">Reallocate Guards</button>
                     </div>
                 </div>
 
-                <!-- 5-METRIC PEOPLE COUNT & KPI CARDS ROW -->
+                <!-- 4-CARD HERO KPI SUMMARY -->
                 <div class="kpi-grid">
                     <div class="kpi-card">
-                        <div class="kpi-title">Current People</div>
+                        <div class="kpi-title">Live Occupancy</div>
                         <div id="kpiTotalPeople" class="kpi-value">0</div>
-                        <div class="kpi-sub" style="color:var(--color-safe);">Active Count</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">Peak People</div>
-                        <div id="kpiPeakPeople" class="kpi-value">0</div>
-                        <div class="kpi-sub" style="color:var(--color-blue-glow);">Highest Recorded</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">Average People</div>
-                        <div id="kpiAvgPeople" class="kpi-value">0</div>
-                        <div class="kpi-sub" style="color:var(--text-muted);">Mean Across Time</div>
+                        <div class="kpi-inline-stats">
+                            <span>Peak <strong id="kpiPeakPeople">0</strong></span>
+                            <span>Avg <strong id="kpiAvgPeople">0</strong></span>
+                            <span>Min <strong id="kpiMinPeople">0</strong></span>
+                        </div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-title">Unique Tracked</div>
-                        <div id="kpiUniquePeople" class="kpi-value">0</div>
-                        <div class="kpi-sub" style="color:#A78BFA;">ByteTrack Persistent IDs</div>
+                        <div id="kpiUniquePeople" class="kpi-value" style="color:var(--accent-glow);">0</div>
+                        <div class="kpi-sub">Distinct tracked individuals</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-title">Minimum People</div>
-                        <div id="kpiMinPeople" class="kpi-value">0</div>
-                        <div class="kpi-sub" style="color:var(--text-muted);">Lowest Recorded</div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-title">Facility Risk</div>
+                        <div class="kpi-title">Facility Risk Score</div>
                         <div id="kpiOverallRisk" class="kpi-value" style="color:var(--color-safe);">0.0</div>
-                        <div id="kpiOverallRiskSub" class="kpi-sub" style="color:var(--color-safe);">SAFE</div>
+                        <div id="kpiOverallRiskSub" class="kpi-sub" style="color:var(--color-safe); font-weight:700;">SAFE</div>
                     </div>
-                    <div class="kpi-card" style="border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.05);">
-                        <div class="kpi-title">Guards Assigned</div>
-                        <div id="kpiGuards" class="kpi-value" style="color:#F59E0B;">0 / 12</div>
-                        <div id="kpiGuardsSub" class="kpi-sub" style="color:var(--color-blue-glow);">12 Available Pool</div>
+                    <div class="kpi-card kpi-card-highlight">
+                        <div class="kpi-title">Guard Allocation</div>
+                        <div id="kpiGuards" class="kpi-value" style="color:var(--tone-amber);">0 / 12</div>
+                        <div id="kpiGuardsBreakdown" class="kpi-inline-stats">
+                            <span>Total <strong id="kpiTotalGuardsNum">12</strong></span>
+                            <span>Assigned <strong id="kpiAssignedGuardsNum" style="color:var(--tone-emerald);">0</strong></span>
+                            <span>Remaining <strong id="kpiRemainingGuardsNum" style="color:var(--tone-blue);">12</strong></span>
+                        </div>
+                        <div id="kpiGuardsSub" class="kpi-sub">12 Remaining Guards</div>
                     </div>
                 </div>
 
-                <!-- MAIN DISPLAY: VIDEO STREAM + ZONE TELEMETRY -->
+                <!-- LIVE PER-ZONE GUARD ALLOCATION BAR -->
+                <div id="liveGuardSummaryBar" class="guard-summary-bar">
+                    <div class="guard-summary-metrics">
+                        <span>Total Guards: <strong id="barTotalGuards" style="color:var(--tone-amber);">12</strong></span>
+                        <span>Assigned: <strong id="barAssignedGuards" style="color:var(--tone-emerald);">0</strong></span>
+                        <span>Remaining: <strong id="barRemainingGuards" style="color:var(--tone-blue);">12</strong></span>
+                    </div>
+                    <div id="barPerZoneGuards" class="guard-summary-zones">
+                        <span style="font-size:0.76rem; color:var(--text-muted);">Per-zone assignments appear here once zones are active.</span>
+                    </div>
+                    <button class="btn btn-secondary btn-xs" type="button" onclick="document.querySelector('.nav-item[data-tab=guards]').click()">Manage Guards →</button>
+                </div>
+
+                <!-- MAIN DISPLAY: VIDEO FEED + ZONE STATUS -->
                 <div class="dashboard-main-row">
-                    <!-- VIDEO PANEL -->
                     <div class="video-panel">
                         <div class="panel-header">
-                            <h3>📹 LIVE PROCESSED VIDEO FEED</h3>
-                            <span style="font-size:0.75rem; color:var(--text-muted);">YOLO Person Detection + ByteTrack + Dynamic Zones</span>
+                            <h3>Live Surveillance Feed</h3>
+                            <span class="panel-caption">YOLOv8 + ByteTrack + Dynamic Sectors</span>
                         </div>
                         <div class="video-view-wrapper">
                             <img id="liveVideoFeed" src="/api/video/feed" alt="Live Camera Feed">
                             <div class="video-overlay-stats">
-                                <div class="stat-pill">Camera: <strong id="statCamFps">0.0 FPS</strong></div>
-                                <div class="stat-pill">AI Processing: <strong id="statProcFps">0.0 FPS</strong></div>
-                                <div class="stat-pill">Latency: <strong id="statLatency">0 ms</strong></div>
-                                <div class="stat-pill">Device: <strong id="statDevice">CPU</strong></div>
+                                <div class="stat-pill">Camera <strong id="statCamFps">0.0 FPS</strong></div>
+                                <div class="stat-pill">AI <strong id="statProcFps">0.0 FPS</strong></div>
+                                <div class="stat-pill">Latency <strong id="statLatency">0 ms</strong></div>
+                                <div class="stat-pill">Compute <strong id="statDevice">CPU</strong></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ZONE TELEMETRY PANEL -->
                     <div class="telemetry-panel">
-                        <div style="font-size:0.95rem; font-weight:700; color:var(--text-main); display:flex; justify-content:space-between;">
-                            <span>📍 REAL-TIME ZONE STATUS</span>
-                            <span style="font-size:0.75rem; color:var(--text-muted);">Auto-Updating</span>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">Sector Status</span>
+                            <span style="font-size:0.74rem; color:var(--text-muted);">Live telemetry</span>
                         </div>
                         <div id="zonesTelemetryContainer" class="zones-list">
-                            <!-- Populated dynamically via WebSocket -->
+                            <div style="color:var(--text-muted); font-size:0.84rem; padding:10px;">Waiting for telemetry...</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- SCROLLING DENSITY & TIMELINE CHART -->
-                <div class="chart-panel">
-                    <div style="font-size:0.9rem; font-weight:700; color:var(--text-main); margin-bottom:10px; display:flex; justify-content:space-between;">
-                        <span>📈 LIVE DENSITY & RISK TIMELINE (PAST 60 SECONDS)</span>
-                        <span style="font-size:0.75rem; color:var(--text-muted);">Continuous Scrolling Telemetry</span>
+                <!-- CROWD HEATMAP + RISK TIMELINE -->
+                <div class="lower-grid">
+                    <div id="crowdHeatmapPanel" class="chart-panel">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                            <span style="font-size:0.88rem; font-weight:700; color:var(--text-main);">Real-Time Crowd Heatmap</span>
+                            <button id="btnToggleVideoHeatmap" class="btn btn-secondary btn-xs" type="button" onclick="toggleVideoHeatmapOverlay()">Video Overlay: OFF</button>
+                        </div>
+                        <div class="heatmap-legend" aria-label="Crowd Density Legend">
+                            <span class="heatmap-legend-item"><span class="heatmap-dot" style="background:#10B981;"></span>Green: Low</span>
+                            <span class="heatmap-legend-item"><span class="heatmap-dot" style="background:#FACC15;"></span>Yellow: Moderate</span>
+                            <span class="heatmap-legend-item"><span class="heatmap-dot" style="background:#F97316;"></span>Orange: High</span>
+                            <span class="heatmap-legend-item"><span class="heatmap-dot" style="background:#EF4444;"></span>Red: Critical</span>
+                        </div>
+                        <div class="heatmap-canvas-wrapper">
+                            <canvas id="crowdHeatmapCanvas"></canvas>
+                        </div>
+                        <div id="heatmapZoneSummaryStrip" class="heatmap-zone-strip"></div>
                     </div>
-                    <div class="chart-canvas-wrapper">
-                        <canvas id="densityTimelineCanvas"></canvas>
+
+                    <div class="chart-panel">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <span style="font-size:0.88rem; font-weight:700; color:var(--text-main);">Crowd Density &amp; Risk Timeline</span>
+                            <span style="font-size:0.74rem; color:var(--text-muted);">Rolling 60-point series</span>
+                        </div>
+                        <div class="chart-canvas-wrapper">
+                            <canvas id="densityTimelineCanvas"></canvas>
+                        </div>
                     </div>
                 </div>
 
-                <!-- LOWER ROW: ALERTS & RECOMMENDATIONS -->
+                <!-- ALERTS & RECOMMENDATIONS -->
                 <div class="lower-grid">
                     <div class="alerts-panel">
-                        <div style="font-size:0.9rem; font-weight:700; color:var(--text-main);">🚨 LIVE SAFETY ALERTS (DEBOUNCED)</div>
+                        <div style="font-size:0.9rem; font-weight:700; color:var(--text-main);">Active Safety Alerts</div>
                         <div id="liveAlertsList" class="alerts-queue">
-                            <div style="color:var(--color-safe); font-size:0.85rem; padding:10px;">✅ No active safety alerts. All zones operating within normal limits.</div>
+                            <div style="color:var(--color-safe); font-size:0.84rem; padding:8px 0;">✅ No active safety alerts. All zones operating within normal limits.</div>
                         </div>
                     </div>
-
                     <div class="recs-panel">
-                        <div style="font-size:0.9rem; font-weight:700; color:var(--text-main);">💡 REAL-TIME ACTION RECOMMENDATIONS</div>
+                        <div style="font-size:0.9rem; font-weight:700; color:var(--text-main);">Recommended Actions</div>
                         <div id="liveRecommendationsList">
-                            <!-- Populated dynamically -->
+                            <div style="color:var(--text-muted); font-size:0.84rem; padding:8px 0;">Monitoring active.</div>
                         </div>
                     </div>
                 </div>
 
             </div>
 
-            <!-- TAB 2: LIVE MONITORING (FULL SCREEN STREAM VIEW) -->
+            <!-- TAB 2: LIVE STREAM FULL VIEW -->
             <div id="tab_live" class="tab-content">
-                <div class="video-panel" style="aspect-ratio:16/9;">
+                <div class="video-panel">
                     <div class="panel-header">
-                        <h3>🎥 DEDICATED STREAM INSPECTION MONITOR</h3>
+                        <h3>Dedicated Stream Monitor</h3>
+                        <span class="panel-caption">Real-time annotated video pipeline</span>
                     </div>
                     <div class="video-view-wrapper">
-                        <img src="/api/video/feed" style="width:100%; height:100%; object-fit:contain;">
+                        <img id="liveTabVideoFeed" src="" data-stream-src="/api/video/feed" alt="Live Inspection Feed">
                     </div>
                 </div>
             </div>
 
-            <!-- TAB 3: FACILITY & ZONES CONFIGURATION -->
+            <!-- TAB 3: FACILITY & ZONES SETUP -->
             <div id="tab_facility" class="tab-content">
-                <div style="display:grid; grid-template-columns:7fr 5fr; gap:20px;">
-                    <div class="kpi-card">
-                        <h3 style="margin-bottom:12px;">Active Facility Sectors</h3>
-                        <table class="crowdnex-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Zone Name</th>
-                                    <th>Capacity</th>
-                                    <th>Expected Dir</th>
-                                    <th>Min Guards</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="zonesManagementTbody"></tbody>
-                        </table>
+                <div class="grid-2col-split">
+                    <div class="surface-card">
+                        <div class="card-header-row">
+                            <div>
+                                <h3>Facility Sectors</h3>
+                                <div class="card-subtitle">Active detection polygons and capacity limits</div>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="crowdnex-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Zone Name</th>
+                                        <th>Capacity</th>
+                                        <th>Direction</th>
+                                        <th>Min Guards</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="zonesManagementTbody"></tbody>
+                            </table>
+                        </div>
                     </div>
 
-                    <div class="kpi-card">
-                        <h3 style="margin-bottom:12px;">Add / Edit Sector</h3>
+                    <div class="surface-card">
+                        <div class="card-header-row">
+                            <div>
+                                <h3>Add or Update Sector</h3>
+                                <div class="card-subtitle">Define region bounds (x1, y1, x2, y2)</div>
+                            </div>
+                        </div>
                         <div style="display:flex; flex-direction:column; gap:10px;">
-                            <input type="text" id="zoneFormId" class="form-input" placeholder="Zone ID (e.g. ZONE_D)">
+                            <input type="text" id="zoneFormId" class="form-input" placeholder="Zone ID (e.g. ZONE_5)">
                             <input type="text" id="zoneFormName" class="form-input" placeholder="Zone Name (e.g. North Exit Gate)">
                             <input type="number" id="zoneFormCap" class="form-input" placeholder="Capacity (e.g. 200)" value="200">
                             <select id="zoneFormDir" class="form-select">
@@ -351,253 +437,585 @@
                                 <option value="DOWN">Expected Direction: DOWN</option>
                             </select>
                             <input type="number" id="zoneFormMinGuards" class="form-input" placeholder="Min Guards Required" value="1">
-                            
                             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                                 <input type="number" id="zoneFormX1" class="form-input" placeholder="X1" value="50">
                                 <input type="number" id="zoneFormY1" class="form-input" placeholder="Y1" value="50">
                                 <input type="number" id="zoneFormX2" class="form-input" placeholder="X2" value="300">
                                 <input type="number" id="zoneFormY2" class="form-input" placeholder="Y2" value="400">
                             </div>
-
-                            <button class="btn btn-primary" onclick="saveZoneForm()">💾 SAVE ZONE CONFIGURATION</button>
+                            <button class="btn btn-primary" onclick="saveZoneForm()">Save Zone</button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB 4: ZONE TELEMETRY -->
+            <!-- TAB 4: ZONE TELEMETRY DEEP DIVE -->
             <div id="tab_zones" class="tab-content">
-                <div class="kpi-card">
-                    <h3>Deep-Dive Sector Telemetry</h3>
-                    <p style="color:var(--text-muted); font-size:0.85rem; margin-top:4px;">Diagnostic metrics updating in real-time across all defined zones.</p>
-                    <div id="zonesDeepDiveContainer" style="margin-top:16px;">
-                        <!-- Mirrored live zones -->
+                <div class="surface-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>Zone Telemetry Diagnostics</h3>
+                            <div class="card-subtitle">Occupancy, influx rate, motion score, counter-flow, turbulence, and guard coverage per sector</div>
+                        </div>
+                    </div>
+                    <div id="zonesDeepDiveContainer">
+                        <div style="color:var(--text-muted); font-size:0.84rem;">Start Live, Demo, or Video Analysis to view per-sector diagnostics.</div>
                     </div>
                 </div>
             </div>
 
             <!-- TAB 5: ALERTS & INCIDENTS -->
             <div id="tab_alerts" class="tab-content">
-                <div class="kpi-card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+                <div class="surface-card">
+                    <div class="card-header-row">
                         <div>
-                            <h3 style="margin:0;">🚨 Incident Audit & Deduplicated Alert Log</h3>
-                            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
-                                Contiguous occurrences are consolidated into single events with exact start time, end time, duration, and peak values.
-                            </p>
+                            <h3>Incident Audit Log</h3>
+                            <div class="card-subtitle">Deduplicated events consolidated with exact duration and peak metrics</div>
                         </div>
-                        <div id="alertAuditSummaryCounts" style="display:flex; gap:8px;">
-                            <span style="background:rgba(239, 68, 68, 0.2); color:#EF4444; padding:4px 10px; border-radius:4px; font-weight:700; font-size:0.75rem;">CRITICAL: <span id="cntCritical">0</span></span>
-                            <span style="background:rgba(249, 115, 22, 0.2); color:#F97316; padding:4px 10px; border-radius:4px; font-weight:700; font-size:0.75rem;">HIGH: <span id="cntHigh">0</span></span>
-                            <span style="background:rgba(245, 158, 11, 0.2); color:#F59E0B; padding:4px 10px; border-radius:4px; font-weight:700; font-size:0.75rem;">WARNING: <span id="cntWarning">0</span></span>
-                            <span style="background:rgba(16, 185, 129, 0.2); color:#10B981; padding:4px 10px; border-radius:4px; font-weight:700; font-size:0.75rem;">INFO: <span id="cntInfo">0</span></span>
+                        <div id="alertAuditSummaryCounts" style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <span class="risk-tag risk-critical">CRITICAL: <span id="cntCritical">0</span></span>
+                            <span class="risk-tag risk-high">HIGH: <span id="cntHigh">0</span></span>
+                            <span class="risk-tag risk-warning">WARNING: <span id="cntWarning">0</span></span>
+                            <span class="risk-tag risk-safe">INFO: <span id="cntInfo">0</span></span>
                         </div>
                     </div>
 
-                    <!-- Severity Filter Tabs -->
                     <div class="alert-filters-bar">
-                        <button class="alert-filter-btn active" data-filter="ALL" onclick="filterAlerts('ALL')">ALL INCIDENTS</button>
-                        <button class="alert-filter-btn" data-filter="CRITICAL" onclick="filterAlerts('CRITICAL')">🔴 CRITICAL</button>
-                        <button class="alert-filter-btn" data-filter="HIGH RISK" onclick="filterAlerts('HIGH RISK')">🟠 HIGH RISK</button>
-                        <button class="alert-filter-btn" data-filter="WARNING" onclick="filterAlerts('WARNING')">🟡 WARNING</button>
-                        <button class="alert-filter-btn" data-filter="INFORMATION" onclick="filterAlerts('INFORMATION')">🟢 INFORMATION</button>
+                        <button class="alert-filter-btn active" data-filter="ALL" onclick="filterAlerts('ALL')">All</button>
+                        <button class="alert-filter-btn" data-filter="CRITICAL" onclick="filterAlerts('CRITICAL')">Critical</button>
+                        <button class="alert-filter-btn" data-filter="HIGH RISK" onclick="filterAlerts('HIGH RISK')">High Risk</button>
+                        <button class="alert-filter-btn" data-filter="WARNING" onclick="filterAlerts('WARNING')">Warning</button>
+                        <button class="alert-filter-btn" data-filter="INFORMATION" onclick="filterAlerts('INFORMATION')">Info</button>
                     </div>
 
-                    <table class="crowdnex-table" style="margin-top:12px;">
-                        <thead>
-                            <tr>
-                                <th>Severity</th>
-                                <th>Zone</th>
-                                <th>Incident / Trigger</th>
-                                <th>Duration</th>
-                                <th>Time Range</th>
-                                <th>Peak Value</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="fullAlertsQueueTbody">
-                            <tr><td colspan="7" style="text-align:center; color:var(--color-safe); padding:16px;">✅ No safety incidents detected. System operating normally.</td></tr>
-                        </tbody>
-                    </table>
+                    <div class="table-wrapper">
+                        <table class="crowdnex-table">
+                            <thead>
+                                <tr>
+                                    <th>Severity</th>
+                                    <th>Zone</th>
+                                    <th>Incident</th>
+                                    <th>Duration</th>
+                                    <th>Time Range</th>
+                                    <th>Peak Value</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fullAlertsQueueTbody">
+                                <tr>
+                                    <td colspan="7" style="text-align:center; color:var(--color-safe); padding:18px;">✅ No safety incidents detected. System operating normally.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
             <!-- TAB 6: RECOMMENDATIONS -->
             <div id="tab_recommendations" class="tab-content">
-                <!-- Stable Recommendation Highlight Card -->
-                <div id="stableActionHighlightBox" class="kpi-card" style="border-left:5px solid #3B82F6; margin-bottom:16px;">
-                    <div style="font-size:0.75rem; color:var(--color-blue-glow); font-weight:800; text-transform:uppercase; letter-spacing:0.04em;">
-                        CURRENT STABLE RECOMMENDED ACTION
+                <div id="stableActionHighlightBox" class="surface-card" style="border-left:4px solid #3B82F6;">
+                    <div style="font-size:0.72rem; color:var(--accent-glow); font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">
+                        Primary Recommended Action
                     </div>
-                    <div id="stableActionTitle" style="font-size:1.25rem; font-weight:800; color:#FFF; margin-top:4px;">
+                    <div id="stableActionTitle" style="font-size:1.2rem; font-weight:800; color:var(--text-main); margin-top:4px;">
                         Maintain Normal Facility Flow & Standard Perimeter Patrols
                     </div>
-                    <div id="stableActionDetail" style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">
-                        Facility operating within safe parameters. No emergency interventions or gate closures required.
+                    <div id="stableActionDetail" style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">
+                        Facility operating within safe parameters. No emergency interventions required.
                     </div>
-                    <div style="display:flex; gap:16px; margin-top:10px; font-size:0.75rem; color:var(--text-sub);">
-                        <span>Priority: <strong id="stableActionPriority" style="color:#10B981;">NORMAL</strong></span>
-                        <span>Target: <strong id="stableActionZone">ALL ZONES</strong></span>
-                        <span>Active Since: <strong id="stableActionActiveTime">Just now</strong></span>
+                    <div style="display:flex; gap:18px; margin-top:10px; font-size:0.76rem; color:var(--text-muted); flex-wrap:wrap;">
+                        <span>Priority: <strong id="stableActionPriority" style="color:var(--color-safe);">NORMAL</strong></span>
+                        <span>Target: <strong id="stableActionZone" style="color:var(--text-main);">ALL SECTORS</strong></span>
+                        <span>Active: <strong id="stableActionActiveTime" style="color:var(--text-main);">Standby</strong></span>
                     </div>
                 </div>
 
-                <!-- 4-Category Action Plan -->
-                <div class="kpi-card" style="margin-bottom:16px;">
-                    <h3>Categorized Action Plan</h3>
-                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px; margin-bottom:14px;">
-                        Recommended actions grouped by operational urgency and tactical priority.
-                    </p>
-
-                    <!-- Category 1: Immediate -->
+                <div class="surface-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>Tactical Action Plan</h3>
+                            <div class="card-subtitle">Prioritized interventions grouped by urgency</div>
+                        </div>
+                    </div>
                     <div class="rec-tier-group">
-                        <div class="rec-tier-header immediate">⚡ 1. IMMEDIATE ACTIONS (CRITICAL INTERVENTION)</div>
+                        <div class="rec-tier-header immediate">1. Immediate Actions</div>
                         <div id="recsImmediateContainer">
-                            <div style="font-size:0.8rem; color:var(--text-muted); padding:8px 12px;">No immediate critical interventions required.</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted); padding:6px 10px;">No immediate critical interventions required.</div>
                         </div>
                     </div>
-
-                    <!-- Category 2: High Priority -->
                     <div class="rec-tier-group">
-                        <div class="rec-tier-header high">⚠️ 2. HIGH PRIORITY ACTIONS (ACTIVE MITIGATION)</div>
+                        <div class="rec-tier-header high">2. High Priority</div>
                         <div id="recsHighContainer">
-                            <div style="font-size:0.8rem; color:var(--text-muted); padding:8px 12px;">No high-priority mitigations required.</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted); padding:6px 10px;">No high-priority mitigations required.</div>
                         </div>
                     </div>
-
-                    <!-- Category 3: Monitoring -->
                     <div class="rec-tier-group">
-                        <div class="rec-tier-header monitoring">👁️ 3. MONITORING ACTIONS (SURVEILLANCE & WATCH)</div>
+                        <div class="rec-tier-header monitoring">3. Monitoring</div>
                         <div id="recsMonitoringContainer">
-                            <div style="font-size:0.8rem; color:var(--text-muted); padding:8px 12px;">Continuous surveillance active across all sectors.</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted); padding:6px 10px;">Continuous surveillance active across all sectors.</div>
                         </div>
                     </div>
-
-                    <!-- Category 4: Preventive -->
-                    <div class="rec-tier-group">
-                        <div class="rec-tier-header preventive">🛡️ 4. PREVENTIVE ACTIONS (CAPACITY & FLOW BUFFERING)</div>
+                    <div class="rec-tier-group" style="margin-bottom:0;">
+                        <div class="rec-tier-header preventive">4. Preventive</div>
                         <div id="recsPreventiveContainer">
-                            <div style="font-size:0.8rem; color:var(--text-muted); padding:8px 12px;">Maintain unobstructed exit passageways.</div>
+                            <div style="font-size:0.8rem; color:var(--text-muted); padding:6px 10px;">Maintain unobstructed exit passageways.</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Live Camera Action Change History Table -->
-                <div class="kpi-card">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <h3>Action Change History (Audit Log)</h3>
-                        <span style="font-size:0.75rem; color:var(--text-muted);">Logged only when meaningful conditions shift</span>
+                <div class="surface-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>Action Transition Log</h3>
+                            <div class="card-subtitle">Debounced state shifts recorded when operational conditions change</div>
+                        </div>
                     </div>
-                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
-                        To eliminate alert jitter, recommendations remain stable and log entries only upon confirmed risk/zone transitions.
-                    </p>
-                    <table class="history-table">
-                        <thead>
-                            <tr>
-                                <th style="width:110px;">Timestamp</th>
-                                <th>Previous Action</th>
-                                <th>New Action</th>
-                                <th>Reason for Change</th>
-                            </tr>
-                        </thead>
-                        <tbody id="actionChangeHistoryTbody">
-                            <tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:12px;">No action transitions recorded yet in this session.</td></tr>
-                        </tbody>
-                    </table>
+                    <div class="table-wrapper">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:110px;">Timestamp</th>
+                                    <th>Previous Action</th>
+                                    <th>New Action</th>
+                                    <th>Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody id="actionChangeHistoryTbody">
+                                <tr>
+                                    <td colspan="4" style="text-align:center; color:var(--text-muted); padding:14px;">No action transitions recorded yet in this session.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
-            <!-- TAB 7: GUARDS ALLOCATION -->
+            <!-- TAB 7: GUARD MANAGEMENT & ALLOCATION ADMIN PANEL -->
             <div id="tab_guards" class="tab-content">
-                <div class="kpi-card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                <!-- 0. CENTRAL GUARD DEPLOYMENT BOARD (3 SUMMARY CARDS) -->
+                <div class="surface-card" style="margin-bottom:14px;">
+                    <div class="card-header-row" style="margin-bottom:12px;">
                         <div>
-                            <h3 style="margin:0;">Dynamic Security Guard Allocation</h3>
-                            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
-                                Guards are distributed strictly within the Admin budget, dynamically prioritized by crowd risk, growth rate, and abnormal dynamics.
-                            </p>
+                            <h3 style="margin:0;">Central Guard Deployment Board</h3>
+                            <div class="card-subtitle">At-a-glance view of deployed guards per zone vs. eligible available guards</div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Available Pool:</label>
-                            <input type="number" id="tabGuardsPoolInput" class="form-input" value="12" min="1" max="100" style="width:70px; text-align:center; font-weight:800; color:#F59E0B;">
-                            <button class="btn btn-primary" style="background:#F59E0B; border-color:#D97706; color:#000; font-weight:800;" onclick="updateGuardBudgetAction()">⚡ REALLOCATE GUARDS</button>
-                            <button class="btn btn-secondary" onclick="openSetupModal(currentMode === 'VIDEO FILE' ? 'VIDEO' : 'LIVE')">⚙️ Setup Wizard</button>
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.74rem;">
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:50%; background:#10B981;"></span> Available</span>
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:50%; background:#3B82F6;"></span> Deployed</span>
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:50%; background:#64748B;"></span> Offline</span>
+                            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:50%; background:#F59E0B;"></span> Unavailable</span>
                         </div>
                     </div>
 
-                    <!-- Guard Budget Summary Row -->
-                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-bottom:16px;">
-                        <div style="background:#111827; border:1px solid #374151; padding:12px 16px; border-radius:8px;">
-                            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">TOTAL AVAILABLE GUARDS (BUDGET)</div>
-                            <div id="tabGuardsTotal" style="font-size:1.5rem; font-weight:800; color:#F59E0B; margin-top:4px;">12</div>
-                            <div style="font-size:0.75rem; color:var(--text-sub);">Locked for Current Session</div>
+                    <div class="grid-3col-equal" style="margin-bottom:16px;">
+                        <div class="kpi-card">
+                            <div class="kpi-title">Total Guards</div>
+                            <div id="boardTotalGuards" class="kpi-value">0</div>
+                            <div class="kpi-sub">Registered in Database</div>
                         </div>
-                        <div style="background:#111827; border:1px solid #374151; padding:12px 16px; border-radius:8px;">
-                            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">CURRENTLY ALLOCATED</div>
-                            <div id="tabGuardsAllocated" style="font-size:1.5rem; font-weight:800; color:#10B981; margin-top:4px;">0</div>
-                            <div style="font-size:0.75rem; color:var(--text-sub);">Active across sectors</div>
+                        <div class="kpi-card">
+                            <div class="kpi-title">Deployed Guards</div>
+                            <div id="boardDeployedGuards" class="kpi-value" style="color:#3B82F6;">0</div>
+                            <div class="kpi-sub">Assigned to Active Zones</div>
                         </div>
-                        <div style="background:#111827; border:1px solid #374151; padding:12px 16px; border-radius:8px;">
-                            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">UNALLOCATED RESERVE</div>
-                            <div id="tabGuardsUnallocated" style="font-size:1.5rem; font-weight:800; color:#60A5FA; margin-top:4px;">12</div>
-                            <div style="font-size:0.75rem; color:var(--text-sub);">Ready for rapid redeployment</div>
+                        <div class="kpi-card">
+                            <div class="kpi-title">Available Guards</div>
+                            <div id="boardAvailableGuards" class="kpi-value" style="color:#10B981;">0</div>
+                            <div class="kpi-sub">Eligible &amp; Unassigned</div>
                         </div>
                     </div>
 
-                    <!-- Reallocation Explanation Banner -->
-                    <div id="guardReallocationBanner" class="reallocation-banner">
-                        <span>⚡</span>
-                        <span id="reallocationReasonText">Initial guard deployment active. System continuously recalculates proportional safety coverage.</span>
+                    <div id="zoneGuardBoardContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:14px; margin-bottom:16px;">
+                        <div style="color:var(--text-muted); font-size:0.84rem;">Loading zone deployments...</div>
                     </div>
 
-                    <table class="crowdnex-table">
-                        <thead>
-                            <tr>
-                                <th>Zone ID</th>
-                                <th>Zone Name</th>
-                                <th>Current Risk</th>
-                                <th>Risk Score</th>
-                                <th>Min Required</th>
-                                <th>Recommended Guards</th>
-                            </tr>
-                        </thead>
-                        <tbody id="guardAllocationsTbody"></tbody>
-                    </table>
+                    <div style="border-top:1px solid var(--border-subtle); padding-top:14px; margin-bottom:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <h4 style="margin:0; color:#10B981; font-size:0.95rem;">Available Guard Pool (Unassigned)</h4>
+                            <span id="availablePoolCountBadge" style="font-size:0.75rem; font-weight:700; color:#10B981;">0 Ready</span>
+                        </div>
+                        <div id="availableGuardPoolContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:12px;">
+                            <div style="color:var(--text-muted); font-size:0.82rem;">No available guards.</div>
+                        </div>
+                    </div>
+
+                    <div id="inactiveGuardPoolSection" style="border-top:1px solid var(--border-subtle); padding-top:12px; display:none;">
+                        <h4 style="margin:0 0 8px 0; color:var(--text-muted); font-size:0.86rem;">Offline / Unavailable Guards</h4>
+                        <div id="inactiveGuardPoolContainer" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                    </div>
+                </div>
+
+                <!-- 1. GUARD OVERVIEW (5 SUMMARY CARDS) -->
+                <div class="guard-overview-5grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Registered</div>
+                        <div id="guardOverviewTotal" class="kpi-value">0</div>
+                        <div class="kpi-sub">Persistent Roster</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Available Guards</div>
+                        <div id="guardOverviewAvail" class="kpi-value" style="color:var(--tone-emerald);">0</div>
+                        <div class="kpi-sub">Ready for Assignment</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Assigned Guards</div>
+                        <div id="guardOverviewAssigned" class="kpi-value" style="color:var(--tone-blue);">0</div>
+                        <div class="kpi-sub">Active Sector Posts</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">On Duty</div>
+                        <div id="guardOverviewOnDuty" class="kpi-value" style="color:var(--tone-amber);">0</div>
+                        <div class="kpi-sub">Checked In on Post</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Offline / Unavailable</div>
+                        <div id="guardOverviewOffline" class="kpi-value" style="color:var(--tone-rose);">0</div>
+                        <div class="kpi-sub">Excluded from Pool</div>
+                    </div>
+                </div>
+
+                <!-- 1B. SESSION DEPLOYMENT QUOTA SUMMARY -->
+                <div class="guard-overview-5grid" style="margin-top:10px;">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Available (DB)</div>
+                        <div id="depKpiAvailDb" class="kpi-value" style="color:var(--tone-emerald);">0</div>
+                        <div class="kpi-sub">Operational Pool</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Approved Deployment</div>
+                        <div id="depKpiApproved" class="kpi-value" style="color:var(--tone-amber);">0</div>
+                        <div class="kpi-sub">Session Limit</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Currently Assigned</div>
+                        <div id="depKpiAssigned" class="kpi-value" style="color:var(--tone-blue);">0</div>
+                        <div class="kpi-sub">Active Posts</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Remaining Approved</div>
+                        <div id="depKpiRemApproved" class="kpi-value">0</div>
+                        <div class="kpi-sub">Ready in Quota</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Undeployed Reserve</div>
+                        <div id="depKpiUndeployed" class="kpi-value" style="color:var(--text-muted);">0</div>
+                        <div class="kpi-sub">Requires Confirmation</div>
+                    </div>
+                </div>
+
+                <div id="additionalDeploymentBanner" style="display:none; margin-top:10px;"></div>
+
+                <!-- 2 & 3. ZONE-WISE ALLOCATION & AUTOMATIC STABILITY STATUS -->
+                <div class="surface-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>Zone-Wise Guard Allocation &amp; Stability Engine</h3>
+                            <div class="card-subtitle">Sustained 5.5s validation, minimal-change reallocation, and protected manual overrides</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span class="toolbar-label">Guard Pool</span>
+                            <input type="number" id="tabGuardsPoolInput" class="form-input" value="12" min="1" max="100" style="width:72px; text-align:center; font-weight:700; color:var(--tone-amber);">
+                            <button class="btn btn-accent-amber" onclick="updateGuardBudgetAction()">Reallocate</button>
+                            <button class="btn btn-secondary" onclick="openSetupModal(currentMode === 'VIDEO FILE' ? 'VIDEO' : 'LIVE')">Setup Wizard</button>
+                        </div>
+                    </div>
+
+                    <div class="grid-3col-equal" style="margin-bottom:14px;">
+                        <div class="video-meta-item">
+                            <div class="video-meta-label">Total Guards</div>
+                            <div id="tabGuardsTotal" class="video-meta-val" style="font-size:1.45rem; color:var(--tone-amber);">12</div>
+                        </div>
+                        <div class="video-meta-item">
+                            <div class="video-meta-label">Assigned in Zones</div>
+                            <div id="tabGuardsAllocated" class="video-meta-val" style="font-size:1.45rem; color:var(--tone-emerald);">0</div>
+                        </div>
+                        <div class="video-meta-item">
+                            <div class="video-meta-label">Remaining Guards</div>
+                            <div id="tabGuardsUnallocated" class="video-meta-val" style="font-size:1.45rem; color:var(--tone-blue);">12</div>
+                        </div>
+                    </div>
+
+                    <div id="guardReallocationBanner" class="reallocation-banner" style="margin-bottom:14px;">
+                        <span id="reallocationReasonText">Initial guard deployment active.</span>
+                        <span id="autoStabilityStatusText" style="margin-left:auto; font-size:0.75rem; color:var(--text-muted);">Stability Timer: 5.5s | Cooldown: 8s</span>
+                    </div>
+
+                    <!-- 7. PENDING REALLOCATION DECISIONS & EMERGENCY REVIEWS -->
+                    <div id="pendingReallocationsContainer" style="margin-bottom:12px;"></div>
+                    <div id="emergencyRequestsContainer" style="margin-bottom:12px;"></div>
+
+                    <div class="table-wrapper">
+                        <table class="crowdnex-table">
+                            <thead>
+                                <tr>
+                                    <th>Zone ID</th>
+                                    <th>Zone Name</th>
+                                    <th>Risk Level</th>
+                                    <th>Risk Score</th>
+                                    <th>Min Required</th>
+                                    <th>Assigned Guards</th>
+                                    <th>Quick Dispatch</th>
+                                </tr>
+                            </thead>
+                            <tbody id="guardAllocationsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 4 & 5. MANUAL GUARD ALLOCATION + TRANSFER & RELEASE -->
+                <div class="lower-grid">
+                    <div class="surface-card">
+                        <div class="card-header-row">
+                            <div>
+                                <h3>Manual Guard Allocation</h3>
+                                <div class="card-subtitle">Immediately assign selected available guards (protected from automatic shifts)</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <select id="manualAssignZoneSelect" class="form-select" onchange="updateManualAssignZoneInfo()">
+                                <option value="ZONE_1">ZONE_1</option>
+                            </select>
+                            <div id="manualAssignZoneInfo" style="font-size:0.78rem; color:var(--text-muted); padding:6px 10px; background:var(--bg-subsurface); border-radius:8px; border:1px solid var(--border-subtle);">
+                                Select a zone to view current occupancy, risk level, and assigned guards.
+                            </div>
+                            <div>
+                                <div class="video-meta-label" style="margin-bottom:6px;">Select Available Guards</div>
+                                <div id="manualAssignAvailableList" class="guard-select-grid">
+                                    <span style="font-size:0.78rem; color:var(--text-muted);">Loading available guards...</span>
+                                </div>
+                            </div>
+                            <input type="text" id="manualAssignReasonInput" class="form-input" placeholder="Reason for manual assignment (e.g. Gate surge reinforcement)...">
+                            <button class="btn btn-primary" type="button" onclick="confirmManualGuardAssignment()">Confirm Manual Assignment</button>
+                        </div>
+                    </div>
+
+                    <div class="surface-card">
+                        <div class="card-header-row">
+                            <div>
+                                <h3>Transfer &amp; Release Guards</h3>
+                                <div class="card-subtitle">Move assigned guards between zones or return units to the available pool</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <select id="transferGuardSelect" class="form-select" onchange="updateTransferGuardInfo()">
+                                <option value="">Select assigned guard...</option>
+                            </select>
+                            <div id="transferCurrentZoneTag" style="font-size:0.78rem; color:var(--text-muted);">Current post: None selected</div>
+                            <select id="transferToZoneSelect" class="form-select">
+                                <option value="ZONE_1">ZONE_1</option>
+                            </select>
+                            <input type="text" id="transferReasonInput" class="form-input" placeholder="Transfer or release reason...">
+                            <div class="btn-group">
+                                <button class="btn btn-primary" type="button" onclick="confirmGuardTransfer()">Transfer Guard</button>
+                                <button class="btn btn-stop" type="button" onclick="confirmGuardRelease()">Release to Available</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. PERSISTENT GUARD DIRECTORY & REGISTRATION -->
+                <div class="surface-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>Guard Directory &amp; Registration</h3>
+                            <div class="card-subtitle">Persistent guard identities (GRD-1001+) preserved across uploads, refreshes, and restarts</div>
+                        </div>
+                        <div class="toolbar-inputs">
+                            <input type="text" id="registerGuardNameInput" class="form-input" placeholder="New guard full name..." style="min-width:190px;">
+                            <select id="registerGuardStatusSelect" class="form-select">
+                                <option value="AVAILABLE">AVAILABLE</option>
+                                <option value="OFFLINE">OFFLINE</option>
+                                <option value="UNAVAILABLE">UNAVAILABLE</option>
+                            </select>
+                            <button class="btn btn-start" type="button" onclick="registerNewGuardAction()">+ Register Guard</button>
+                        </div>
+                    </div>
+
+                    <div class="toolbar-inputs" style="margin-bottom:12px;">
+                        <input type="text" id="guardSearchInput" class="form-input" placeholder="Search by name or GRD ID..." style="min-width:210px;" oninput="renderGuardDirectory()">
+                        <select id="guardStatusFilter" class="form-select" onchange="renderGuardDirectory()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="AVAILABLE">AVAILABLE</option>
+                            <option value="ASSIGNED">ASSIGNED</option>
+                            <option value="ON DUTY">ON DUTY</option>
+                            <option value="OFFLINE">OFFLINE</option>
+                            <option value="UNAVAILABLE">UNAVAILABLE</option>
+                        </select>
+                        <select id="guardZoneFilter" class="form-select" onchange="renderGuardDirectory()">
+                            <option value="ALL">All Zones</option>
+                        </select>
+                    </div>
+
+                    <div class="table-wrapper" style="max-height:320px; overflow-y:auto;">
+                        <table class="crowdnex-table">
+                            <thead>
+                                <tr>
+                                    <th>Guard ID</th>
+                                    <th>Guard Name</th>
+                                    <th>Status</th>
+                                    <th>Assigned Zone</th>
+                                    <th>Allocation Type</th>
+                                    <th>Assigned Time</th>
+                                    <th>Last Updated</th>
+                                    <th>Status Control</th>
+                                </tr>
+                            </thead>
+                            <tbody id="guardDirectoryTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- AVAILABLE GUARDS & SMART DISPATCH -->
+                <div class="surface-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>Smart Guard Dispatch &amp; Acknowledgement</h3>
+                            <div class="card-subtitle">View available reserve units, dispatch guards to affected zones, and track acknowledgement lifecycle</div>
+                        </div>
+                        <button class="btn btn-secondary btn-xs" onclick="loadGuardDispatchStatus()">Refresh Roster</button>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                        <div class="video-meta-label" style="margin-bottom:6px;">Available Reserve Guards</div>
+                        <div id="availableGuardsPoolContainer" class="available-guards-chips">
+                            <span style="color:var(--text-muted); font-size:0.8rem;">Loading guard roster...</span>
+                        </div>
+                    </div>
+
+                    <div class="control-toolbar" style="margin-bottom:14px; box-shadow:none;">
+                        <div class="toolbar-inputs" style="width:100%;">
+                            <select id="dispatchGuardSelect" class="form-select" style="min-width:190px;">
+                                <option value="">Auto (Next Available Guard)</option>
+                            </select>
+                            <select id="dispatchZoneSelect" class="form-select" style="min-width:190px;">
+                                <option value="ZONE_1">ZONE_1</option>
+                            </select>
+                            <input type="text" id="dispatchReasonInput" class="form-input" style="flex:1; min-width:200px;" placeholder="Dispatch reason (e.g. High density surge / Counterflow)...">
+                            <button class="btn btn-primary" onclick="dispatchGuardAction()">Dispatch Guard</button>
+                        </div>
+                    </div>
+
+                    <div class="dispatch-status-strip">
+                        <button class="dispatch-filter-btn active" data-dispatch-filter="ALL" onclick="filterDispatchList('ALL')">All (<span id="cntDispatchAll">0</span>)</button>
+                        <button class="dispatch-filter-btn" data-dispatch-filter="Pending" onclick="filterDispatchList('Pending')">Pending (<span id="cntDispatchPending">0</span>)</button>
+                        <button class="dispatch-filter-btn" data-dispatch-filter="Accepted" onclick="filterDispatchList('Accepted')">Accepted (<span id="cntDispatchAccepted">0</span>)</button>
+                        <button class="dispatch-filter-btn" data-dispatch-filter="On Duty" onclick="filterDispatchList('On Duty')">On Duty (<span id="cntDispatchOnDuty">0</span>)</button>
+                        <button class="dispatch-filter-btn" data-dispatch-filter="Completed" onclick="filterDispatchList('Completed')">Completed (<span id="cntDispatchCompleted">0</span>)</button>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="crowdnex-table">
+                            <thead>
+                                <tr>
+                                    <th>Dispatch ID</th>
+                                    <th>Guard Unit</th>
+                                    <th>Affected Zone</th>
+                                    <th>Assigned Time</th>
+                                    <th>Status</th>
+                                    <th>Guard Acknowledgement &amp; Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="guardDispatchTbody">
+                                <tr>
+                                    <td colspan="6" style="text-align:center; color:var(--text-muted); padding:14px;">No active or historical guard dispatches yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 8 & 9. GUARD ALERTS & ALLOCATION HISTORY -->
+                <div class="lower-grid">
+                    <div class="surface-card">
+                        <div class="card-header-row">
+                            <div>
+                                <h3>Guard Alerts &amp; Notifications</h3>
+                                <div class="card-subtitle">Assignments, transfers, releases, sustained crowd surges, and emergency requests</div>
+                            </div>
+                        </div>
+                        <div id="guardAlertsList" class="alerts-queue">
+                            <div style="color:var(--text-muted); font-size:0.82rem;">No guard notifications yet.</div>
+                        </div>
+                    </div>
+
+                    <div class="surface-card">
+                        <div class="card-header-row">
+                            <div>
+                                <h3>Allocation History &amp; Audit Log</h3>
+                                <div class="card-subtitle">Chronological record of initial, automatic, manual, transfer, and release events</div>
+                            </div>
+                        </div>
+                        <div class="table-wrapper" style="max-height:280px; overflow-y:auto;">
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Event</th>
+                                        <th>Guard</th>
+                                        <th>Zone Shift</th>
+                                        <th>Type / Admin</th>
+                                        <th>Reason</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="allocationHistoryTbody">
+                                    <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:12px;">No allocation events recorded yet.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- TAB 8: ANALYTICS & REPORTS -->
             <div id="tab_analytics" class="tab-content">
-                <div class="kpi-card">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                        <h3>Session Analytics & Report Center</h3>
-                        <div style="display:flex; gap:10px;">
-                            <a href="/api/export/csv" class="btn btn-primary" style="text-decoration:none;">📄 DOWNLOAD CSV REPORT</a>
-                            <a href="/api/export/json" class="btn btn-secondary" style="text-decoration:none;">📋 EXPORT JSON</a>
+                <div class="surface-card">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>Session Analytics & Reports</h3>
+                            <div class="card-subtitle">Summary statistics and downloadable audit exports</div>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <a href="/api/export/csv" class="btn btn-primary">Download CSV</a>
+                            <a href="/api/export/json" class="btn btn-secondary">Export JSON</a>
                         </div>
                     </div>
                     <div id="sessionReportDetails">
-                        <div style="color:var(--text-muted);">Start monitoring to generate session telemetry data.</div>
+                        <div style="color:var(--text-muted); font-size:0.85rem;">Start monitoring or complete a video analysis to view the session report.</div>
                     </div>
                 </div>
             </div>
 
             <!-- TAB 9: SETTINGS -->
             <div id="tab_settings" class="tab-content">
-                <div class="kpi-card" style="max-width:600px;">
-                    <h3 style="margin-bottom:16px;">Detection & Risk Configuration</h3>
-                    
-                    <div style="margin-bottom:16px;">
-                        <label style="font-size:0.85rem; font-weight:700;">YOLO Person Confidence Threshold: <span id="confSliderVal">0.40</span></label>
-                        <input type="range" id="confSlider" min="0.10" max="0.90" step="0.05" value="0.40" style="width:100%; margin-top:6px;" oninput="document.getElementById('confSliderVal').innerText = this.value">
+                <div class="surface-card" style="max-width:560px;">
+                    <div class="card-header-row">
+                        <div>
+                            <h3>System Settings</h3>
+                            <div class="card-subtitle">Persisted to config/settings.yaml</div>
+                        </div>
                     </div>
-
-                    <div style="margin-bottom:16px;">
-                        <label style="font-size:0.85rem; font-weight:700;">Total Available Security Guards Pool</label>
-                        <input type="number" id="guardsInput" class="form-input" style="width:100%; margin-top:6px;" value="12">
+                    <div style="display:flex; flex-direction:column; gap:16px;">
+                        <div>
+                            <label style="font-size:0.84rem; font-weight:600; display:block; margin-bottom:8px;">Interface Appearance</label>
+                            <div class="theme-switch" role="group" aria-label="Settings Theme Switch">
+                                <button id="settingsThemeLightBtn" class="theme-btn" type="button" onclick="window.applyCrowdNexTheme('light')">White Mode</button>
+                                <button id="settingsThemeDarkBtn" class="theme-btn active" type="button" onclick="window.applyCrowdNexTheme('dark')">Dark Mode</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:0.84rem; font-weight:600; display:block;">
+                                YOLO Person Confidence Threshold: <strong id="confSliderVal" style="color:var(--accent-glow);">0.40</strong>
+                            </label>
+                            <input type="range" id="confSlider" min="0.10" max="0.90" step="0.05" value="0.40" style="width:100%; margin-top:8px;" oninput="document.getElementById('confSliderVal').innerText = this.value">
+                        </div>
+                        <div>
+                            <label style="font-size:0.84rem; font-weight:600; display:block;">Total Available Security Guards</label>
+                            <input type="number" id="guardsInput" class="form-input" style="width:100%; margin-top:6px;" value="12" min="1" max="500">
+                        </div>
+                        <div>
+                            <button class="btn btn-primary" onclick="saveSettingsAction()">Save Configuration</button>
+                        </div>
                     </div>
-
-                    <button class="btn btn-primary" onclick="saveSettingsAction()">💾 SAVE SETTINGS</button>
                 </div>
             </div>
 
@@ -609,119 +1027,152 @@
         <div class="modal-dialog">
             <div class="modal-header">
                 <div>
-                    <h3>🛡️ Video Analysis & Dynamic Zone Discovery</h3>
-                    <p>Detect crowd concentrations → Form natural zones → Review capacities → Confirm security guards</p>
+                    <h3>Configure Monitoring Session</h3>
+                    <p>Select video source, discover crowd sectors, and confirm guard budget</p>
                 </div>
-                <button class="modal-close-btn" onclick="closeSetupModal()">✕</button>
+                <button class="modal-close-btn" onclick="closeSetupModal()" aria-label="Close">✕</button>
             </div>
 
             <div class="modal-body">
-                <!-- Step 1: Video Source Selection -->
                 <div class="setup-section">
-                    <div class="setup-section-title">1. Video or Camera Input</div>
+                    <div class="setup-section-title">1. Video or Camera Source</div>
                     <div class="source-toggle-row">
-                        <button id="btnSourceLive" class="btn-source-tab active" onclick="switchSetupSourceType('LIVE')">📹 Live Camera</button>
-                        <button id="btnSourceUpload" class="btn-source-tab" onclick="switchSetupSourceType('UPLOAD')">📁 Upload Video File</button>
-                        <button id="btnSourceUrl" class="btn-source-tab" onclick="switchSetupSourceType('URL')">🌐 File Path / RTSP Stream</button>
+                        <button id="btnSourceLive" class="btn-source-tab active" onclick="switchSetupSourceType('LIVE')">Live Camera</button>
+                        <button id="btnSourceUpload" class="btn-source-tab" onclick="switchSetupSourceType('UPLOAD')">Upload Video</button>
+                        <button id="btnSourceUrl" class="btn-source-tab" onclick="switchSetupSourceType('URL')">File Path / RTSP</button>
                     </div>
 
                     <div id="sourceLiveControls" class="source-detail-box">
-                        <label>Physical Camera Device:</label>
+                        <label>Camera Device</label>
                         <select id="modalCameraSelect" class="form-select" style="max-width:360px;">
                             <option value="0">Camera 0 (Default Webcam)</option>
                         </select>
                     </div>
 
                     <div id="sourceUploadControls" class="source-detail-box" style="display:none;">
-                        <label>Select Video File (.mp4, .avi, .mov):</label>
+                        <label>Select Video File (.mp4, .avi, .mov, .mkv)</label>
                         <input type="file" id="modalVideoFileInput" class="form-input" accept="video/*" onchange="handleModalFileUpload(this)">
                         <div id="uploadStatusText" style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;"></div>
                     </div>
 
                     <div id="sourceUrlControls" class="source-detail-box" style="display:none;">
-                        <label>Video File Path or RTSP Stream URL:</label>
-                        <input type="text" id="modalStreamPathInput" class="form-input" placeholder="e.g. C:\path\to\video.mp4 or rtsp://...">
+                        <label>Video File Path or RTSP Stream URL</label>
+                        <input type="text" id="modalStreamPathInput" class="form-input" style="width:100%;" placeholder="e.g. C:\path\to\video.mp4 or rtsp://...">
                     </div>
 
-                    <div style="margin-top:12px; display:flex; align-items:center;">
-                        <button id="btnRunAnalysis" class="btn btn-primary" onclick="runVideoAnalysis()">
-                            🔍 ANALYZE VIDEO & DETECT CROWD
-                        </button>
-                        <span id="analysisLoadingSpinner" style="display:none; margin-left:14px; font-size:0.85rem; color:var(--color-blue-glow);">
-                            ⏳ Reading sample frames & clustering crowd distribution...
+                    <div style="margin-top:12px; display:flex; align-items:center; gap:12px;">
+                        <button id="btnRunAnalysis" class="btn btn-primary" onclick="runVideoAnalysis()">Discover Crowd & Zones</button>
+                        <span id="analysisLoadingSpinner" style="display:none; font-size:0.82rem; color:var(--accent-glow);">
+                            Analyzing frames and clustering crowd distribution...
                         </span>
                     </div>
                 </div>
 
-                <!-- Step 2: Discovery Results & Preview -->
                 <div id="setupAnalysisResults" style="display:none;">
                     <div class="setup-section">
-                        <div class="setup-section-title">2. Detected Crowd & Natural Spatial Sectors</div>
-                        
+                        <div class="setup-section-title">2. Discovered Crowd Sectors</div>
                         <div class="analysis-summary-badge">
-                            <div>👥 Visible People Detected: <strong id="detectedPeopleCountText" style="color:#10B981; font-size:1.25rem;">0</strong></div>
-                            <div style="font-size:0.85rem; color:var(--text-muted);">Sectors Discovered: <strong id="detectedClustersCountText" style="color:#60A5FA;">0</strong></div>
+                            <div>Visible People: <strong id="detectedPeopleCountText" style="color:var(--tone-emerald); font-size:1.15rem;">0</strong></div>
+                            <div style="font-size:0.84rem; color:var(--text-muted);">Sectors: <strong id="detectedClustersCountText" style="color:var(--tone-blue);">0</strong></div>
                         </div>
 
                         <div style="margin:12px 0; text-align:center;">
-                            <img id="discoveredZonePreviewImg" src="" alt="Crowd Clusters Preview" style="max-width:100%; max-height:260px; border-radius:8px; border:1px solid var(--border-color); object-fit:contain; display:none;">
+                            <img id="discoveredZonePreviewImg" src="" alt="Crowd Clusters Preview" style="max-width:100%; max-height:250px; border-radius:8px; border:1px solid var(--border-subtle); object-fit:contain; display:none;">
                         </div>
 
-                        <div style="margin-top:10px;">
-                            <div style="font-size:0.85rem; font-weight:700; margin-bottom:6px; color:var(--text-main);">
-                                Review & Edit Suggested Sectors:
-                            </div>
+                        <div class="table-wrapper">
                             <table class="crowdnex-table">
                                 <thead>
                                     <tr>
                                         <th>ID</th>
                                         <th>Zone Name</th>
                                         <th>Capacity</th>
-                                        <th>Expected Dir</th>
+                                        <th>Direction</th>
                                         <th>Min Guards</th>
                                         <th>Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="modalDiscoveredZonesTbody"></tbody>
                             </table>
-                            <button class="btn btn-secondary" style="margin-top:8px; font-size:0.8rem;" onclick="addCustomZoneToModal()">+ Add Custom Sector</button>
                         </div>
+                        <button class="btn btn-secondary" style="margin-top:10px; font-size:0.78rem;" onclick="addCustomZoneToModal()">+ Add Custom Sector</button>
                     </div>
 
-                    <!-- Step 3: Available Security Guards Budget (ADMIN PROMPT) -->
-                    <div class="setup-section guards-highlight-box">
+                    <div class="setup-section guards-highlight-box" style="margin-top:14px;">
                         <div class="guards-prompt-header">
-                            <span style="font-size:1.6rem;">👮</span>
                             <div>
-                                <div style="font-size:1.05rem; font-weight:800; color:#F59E0B; text-transform:uppercase; letter-spacing:0.04em;">
-                                    How many security guards are currently available?
+                                <div style="font-size:0.95rem; font-weight:700; color:var(--tone-amber);">
+                                    Available Security Guards Budget
                                 </div>
-                                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:3px;">
-                                    The entered number is the strictly locked TOTAL AVAILABLE GUARDS for this session. The system will dynamically allocate these guards to critical and high-density zones without exceeding this budget.
+                                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
+                                    Allocates security personnel strictly within this session pool based on sector risk.
                                 </div>
                             </div>
                         </div>
-
-                        <div style="display:flex; align-items:center; gap:16px; margin-top:14px; background:rgba(0,0,0,0.3); padding:12px; border-radius:8px;">
-                            <div style="font-weight:700; font-size:0.95rem; color:var(--text-main);">AVAILABLE SECURITY GUARDS:</div>
+                        <div style="display:flex; align-items:center; gap:14px; margin-top:12px;">
                             <input type="number" id="modalAvailableGuardsInput" class="form-input guards-number-input" value="12" min="1" max="200">
-                            <div style="font-size:0.85rem; color:var(--color-blue-glow);">guards available for active duty</div>
+                            <span style="font-size:0.84rem; color:var(--text-muted);">total guards assigned to this session</span>
                         </div>
                     </div>
 
-                    <!-- Step 4: Final Confirmation Button -->
-                    <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:20px;">
+                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
                         <button class="btn btn-secondary" onclick="closeSetupModal()">Cancel</button>
-                        <button id="btnConfirmAndStart" class="btn btn-start" style="padding:12px 24px; font-size:0.95rem; font-weight:800;" onclick="confirmAndStartSessionAction()">
-                            🚀 CONFIRM & START REAL-TIME MONITORING
-                        </button>
+                        <button id="btnConfirmAndStart" class="btn btn-start" onclick="confirmAndStartSessionAction()">Confirm & Start Monitoring</button>
                     </div>
                 </div>
-
             </div>
         </div>
     </div>
 
-    <script src="/static/app.js"></script>
+    <!-- HIGH / CRITICAL ALERT GUARD DEPLOYMENT CONFIRMATION POPUP -->
+    <div id="highAlertGuardModal" class="modal-backdrop" style="display:none; z-index:9999;">
+        <div id="highAlertModalCard" class="modal-dialog" style="max-width:560px; border:2px solid #F59E0B;">
+            <div class="modal-header" style="border-bottom:1px solid var(--border-subtle);">
+                <div>
+                    <span id="highAlertRiskBadge" class="risk-tag risk-high" style="margin-right:8px;">HIGH RISK</span>
+                    <strong id="highAlertTitleText" style="font-size:1.05rem;">High Alert Guard Deployment Confirmation</strong>
+                </div>
+                <button class="modal-close" type="button" onclick="dismissHighAlertPopupAction()">&times;</button>
+            </div>
+            <div class="modal-body" style="padding:18px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <div style="font-size:1rem; font-weight:800;" id="highAlertZoneName">-</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted);" id="highAlertTimestamp">-</div>
+                </div>
+                <div id="highAlertReasonText" style="font-size:0.84rem; color:var(--text-main); background:var(--bg-subsurface); padding:10px 12px; border-radius:8px; margin-bottom:14px; border:1px solid var(--border-subtle);">-</div>
+
+                <div class="grid-3col-equal" style="margin-bottom:14px;">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Deployed in Zone</div>
+                        <div id="highAlertCurrentGuards" class="kpi-value" style="font-size:1.35rem; color:#3B82F6;">0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Recommended Add</div>
+                        <div id="highAlertRecAdd" class="kpi-value" style="font-size:1.35rem; color:#F59E0B;">+0</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Available Guards</div>
+                        <div id="highAlertAvailCount" class="kpi-value" style="font-size:1.35rem; color:#10B981;">0</div>
+                    </div>
+                </div>
+
+                <div id="highAlertShortageBanner" style="display:none; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#FCA5A5; border-radius:8px; padding:8px 12px; font-size:0.8rem; font-weight:600; margin-bottom:12px;"></div>
+
+                <div id="highAlertManualPicker" style="display:none; margin-bottom:14px; padding:10px; background:var(--bg-subsurface); border-radius:8px; border:1px solid var(--border-subtle);">
+                    <div style="font-size:0.78rem; font-weight:700; margin-bottom:6px; color:#10B981;">Select Eligible Available Guards to Deploy:</div>
+                    <div id="highAlertManualGuardList" style="max-height:160px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:6px; margin-bottom:10px;"></div>
+                    <button class="btn btn-start btn-xs" type="button" onclick="deployManualAlertAction()">Confirm Manual Deployment</button>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+                    <button id="btnAlertDeployRecommended" class="btn btn-start" type="button" onclick="deployRecommendedAlertAction()">Deploy Recommended Guards</button>
+                    <button id="btnAlertSelectManual" class="btn btn-secondary" type="button" onclick="toggleManualAlertGuardPicker()">Select Guards Manually</button>
+                    <button id="btnAlertDismiss" class="btn btn-stop" type="button" onclick="dismissHighAlertPopupAction()">Dismiss</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js?v=20261210a"></script>
 </body>
 </html>

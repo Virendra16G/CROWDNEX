@@ -4,6 +4,7 @@ from backend.zones.zone_discoverer import ZoneDiscoverer
 from backend.guards.guard_allocator import RealtimeGuardAllocator
 from backend.zones.zone_manager import ZoneManager
 from fastapi.testclient import TestClient
+from tests.auth_helpers import login_test_client
 from backend.main import app
 
 def test_semantic_zone_naming():
@@ -98,8 +99,10 @@ def test_guard_allocation_strict_budget_12_guards():
     assert sum(alloc_map.values()) <= 12
 
 def test_api_session_start_configured_reset():
-    client = TestClient(app)
-    
+    from backend.main import zone_mgr
+    orig_zones = [z.to_dict() for z in zone_mgr.get_all_zones()]
+    client = login_test_client(TestClient(app))
+
     custom_zones = [
         {
             "id": "CUSTOM_NORTH",
@@ -122,18 +125,23 @@ def test_api_session_start_configured_reset():
             "x1": 10, "y1": 220, "x2": 300, "y2": 450
         }
     ]
-    
-    resp = client.post("/api/session/start_configured", json={
-        "source": "DEMO",
-        "source_type": "DEMO",
-        "total_guards": 8,
-        "zones": custom_zones
-    })
-    
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["status"] == "SUCCESS"
-    assert data["total_guards"] == 8
-    assert len(data["zones"]) == 2
-    assert data["zones"][0]["name"] == "North Gate"
-    assert data["zones"][1]["name"] == "South Concourse"
+
+    try:
+        resp = client.post("/api/session/start_configured", json={
+            "source": "DEMO",
+            "source_type": "DEMO",
+            "total_guards": 8,
+            "zones": custom_zones
+        })
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["status"] == "SUCCESS"
+        assert data["total_guards"] == 8
+        assert len(data["zones"]) == 2
+        assert data["zones"][0]["name"] == "North Gate"
+        assert data["zones"][1]["name"] == "South Concourse"
+    finally:
+        client.post("/api/camera/stop")
+        if orig_zones:
+            zone_mgr.set_zones(orig_zones)

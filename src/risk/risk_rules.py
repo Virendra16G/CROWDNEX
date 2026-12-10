@@ -2,14 +2,15 @@ from typing import Dict
 
 def compute_density_score(capacity_utilization: float) -> float:
     """Normalizes capacity utilization (0-100%) to a 0-100 risk score component."""
-    if capacity_utilization < 30.0:
-        return (capacity_utilization / 30.0) * 20.0
-    elif capacity_utilization < 60.0:
-        return 20.0 + ((capacity_utilization - 30.0) / 30.0) * 30.0
-    elif capacity_utilization < 90.0:
-        return 50.0 + ((capacity_utilization - 60.0) / 30.0) * 30.0
+    util = max(0.0, float(capacity_utilization))
+    if util < 30.0:
+        return (util / 30.0) * 20.0
+    elif util < 60.0:
+        return 20.0 + ((util - 30.0) / 30.0) * 30.0
+    elif util < 90.0:
+        return 50.0 + ((util - 60.0) / 30.0) * 30.0
     else:
-        return min(100.0, 80.0 + ((capacity_utilization - 90.0) / 10.0) * 20.0)
+        return min(100.0, 80.0 + ((util - 90.0) / 10.0) * 20.0)
 
 def compute_density_change_score(rate_of_change: float) -> float:
     """Scores rapid crowd concentration rate (people/sec)."""

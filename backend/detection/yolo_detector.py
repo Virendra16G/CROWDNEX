@@ -1,7 +1,9 @@
 import os
 import time
+import threading
 from typing import List, Tuple, Dict, Optional
 import numpy as np
+from core.paths import yolo_model_path, resolve_path
 from src.utils.logger import logger
 
 class DetectionBox:
@@ -42,8 +44,15 @@ class YOLOPersonDetector:
     - Clean error handling (never outputs fake detections on failure)
     """
 
-    def __init__(self, model_name: str = "yolov8n.pt", confidence: float = 0.40):
-        self.model_name = model_name
+    def __init__(self, model_name: Optional[str] = None, confidence: float = 0.40, load: bool = True):
+        if not model_name or model_name == "yolov8n.pt":
+            self.model_name = yolo_model_path()
+        else:
+            candidate = resolve_path(model_name)
+            self.model_name = candidate if os.path.exists(candidate) else model_name
+        # RLock: serialises inference and model loading across threads.
+        self._lock = threading.RLock()
+        self._load_attempted = False
         self.confidence = confidence
         self.model = None
         self.is_loaded = False
@@ -51,10 +60,23 @@ class YOLOPersonDetector:
         self.last_error: Optional[str] = None
         self.inference_fps: float = 0.0
         self.inference_time_ms: float = 0.0
-        self.load_model()
+        if load:
+            self.load_model()
+
+    def ensure_loaded(self) -> bool:
+        """Loads the model once on first use (lazy init). Returns is_loaded."""
+        with self._lock:
+            if not self.is_loaded and not self._load_attempted:
+                self.load_model()
+            return self.is_loaded
 
     def load_model(self) -> Tuple[bool, str]:
         """Loads and caches the YOLO model onto the optimal available hardware device."""
+        with self._lock:
+            return self._load_model_locked()
+
+    def _load_model_locked(self) -> Tuple[bool, str]:
+        self._load_attempted = True
         try:
             import torch
             from ultralytics import YOLO
@@ -89,6 +111,10 @@ class YOLOPersonDetector:
             return False, self.last_error
 
     def set_confidence(self, conf: float):
+        with self._lock:
+            self._set_conf(conf)
+
+    def _set_conf(self, conf: float):
         self.confidence = max(0.05, min(0.95, float(conf)))
 
     def detect(self, frame: np.ndarray) -> List[DetectionBox]:
@@ -96,10 +122,16 @@ class YOLOPersonDetector:
         Runs person detection on a single frame.
         Returns strictly detections of class 0 (person).
         """
-        if not self.is_loaded or self.model is None:
+        if frame is None or getattr(frame, "size", 0) == 0:
             return []
 
-        if frame is None or frame.size == 0:
+        with self._lock:
+            return self._detect_locked(frame)
+
+    def _detect_locked(self, frame: np.ndarray) -> List[DetectionBox]:
+        if not self.is_loaded and not self._load_attempted:
+            self.load_model()
+        if not self.is_loaded or self.model is None:
             return []
 
         start_time = time.time()
@@ -145,12 +177,13 @@ class YOLOPersonDetector:
             return []
 
     def get_status(self) -> Dict:
-        return {
-            "is_loaded": self.is_loaded,
-            "device": self.device,
-            "model_name": self.model_name,
-            "confidence": self.confidence,
-            "inference_fps": self.inference_fps,
-            "inference_time_ms": round(self.inference_time_ms, 1),
-            "error": self.last_error
-        }
+        with self._lock:
+            return {
+                "is_loaded": self.is_loaded,
+                "device": self.device,
+                "model_name": self.model_name,
+                "confidence": self.confidence,
+                "inference_fps": self.inference_fps,
+                "inference_time_ms": round(self.inference_time_ms, 1),
+                "error": self.last_error
+            }

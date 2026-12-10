@@ -17,7 +17,12 @@ def render_recommendations():
     st.subheader(f"Active Advisories ({len(recs)} generated recommendations)")
 
     for r in recs:
-        p_color = "#EF4444" if r.priority == "URGENT" else ("#F97316" if r.priority == "HIGH" else "#3B82F6")
+        prio = str(r.priority or "").upper()
+        p_color = (
+            "#EF4444"
+            if prio in ("IMMEDIATE", "URGENT", "CRITICAL")
+            else ("#F97316" if prio in ("HIGH PRIORITY", "HIGH") else "#3B82F6")
+        )
         
         st.markdown(f"""
         <div class="crowdnex-card" style="border-left: 4px solid {p_color};">

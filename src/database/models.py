@@ -29,9 +29,13 @@ class Zone:
 class Guard:
     id: str
     name: str
-    status: str = "AVAILABLE"  # AVAILABLE, ASSIGNED, OFF_DUTY
+    status: str = "AVAILABLE"  # AVAILABLE, ASSIGNED, ON DUTY, OFFLINE, UNAVAILABLE
     assigned_zone: Optional[str] = None
     manual_override: bool = False
+    allocation_type: str = "Automatic"  # Automatic, Manual
+    assigned_at: Optional[str] = None
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+    updated_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
 @dataclass
 class Observation:

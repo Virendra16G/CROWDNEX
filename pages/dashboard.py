@@ -143,16 +143,19 @@ def render_dashboard():
                 z_tel = video_res.get("zone_telemetry", [])
                 if z_tel:
                     df_zt = pd.DataFrame(z_tel)
+                    df_zt["zone_label"] = df_zt.apply(
+                        lambda r: f"{r.get('zone_name', '')} ({r.get('zone_id', '')})", axis=1
+                    )
                     color_map = {"SAFE": "#10B981", "WARNING": "#F59E0B", "HIGH RISK": "#F97316", "CRITICAL": "#EF4444"}
                     
                     fig = px.bar(
                         df_zt,
-                        x="zone_name",
+                        x="zone_label",
                         y="risk_score",
                         color="risk_level",
                         color_discrete_map=color_map,
                         text="risk_score",
-                        hover_data=["peak_people", "capacity", "peak_utilization", "recommended_guards"],
+                        hover_data=["zone_name", "peak_people", "capacity", "peak_utilization", "recommended_guards"],
                         title="Peak Risk Score per Sector"
                     )
                     fig.update_layout(
@@ -170,9 +173,11 @@ def render_dashboard():
                 st.subheader("🔍 Sector Diagnostics & Guard Allocation")
                 z_tel = video_res.get("zone_telemetry", [])
                 if z_tel:
-                    z_names = [z["zone_name"] for z in z_tel]
-                    chosen_z_name = st.selectbox("Inspect Sector:", z_names, index=0)
-                    chosen_z = next((z for z in z_tel if z["zone_name"] == chosen_z_name), z_tel[0])
+                    z_ids = [z.get("zone_id", z.get("zone_name")) for z in z_tel]
+                    z_label = {z.get("zone_id", z.get("zone_name")): f"{z.get('zone_name', '')} ({z.get('zone_id', '')})" for z in z_tel}
+                    chosen_z_id = st.selectbox("Inspect Sector:", z_ids, index=0, format_func=lambda x: z_label.get(x, x))
+                    chosen_z = next((z for z in z_tel if z.get("zone_id", z.get("zone_name")) == chosen_z_id), z_tel[0])
+                    chosen_z_name = chosen_z.get("zone_name", chosen_z_id)
                     
                     z_lvl = chosen_z.get("risk_level", "SAFE")
                     z_badge = "badge-safe" if z_lvl == "SAFE" else ("badge-warning" if z_lvl == "WARNING" else "badge-critical")
@@ -241,6 +246,10 @@ def render_dashboard():
     # =========================================================================
     # 3. DEMO SIMULATION OR LIVE CAMERA MODE
     # =========================================================================
+    if not zones:
+        st.info("No zones are configured. Add zones under 'Zone Diagnostics' or 'Facility Setup' to start monitoring.")
+        return
+
     zone_telemetries = {}
     if mode == "DEMO":
         zone_telemetries = demo.step()
@@ -254,8 +263,9 @@ def render_dashboard():
     if mode != "DEMO":
         try:
             import urllib.request, json
-            res = urllib.request.urlopen("http://127.0.0.1:8000/api/live/metrics", timeout=0.8)
-            live_backend_data = json.loads(res.read().decode())
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open("http://127.0.0.1:8000/api/live/metrics", timeout=0.8) as res:
+                live_backend_data = json.loads(res.read().decode())
         except Exception:
             live_backend_data = None
 
@@ -318,8 +328,8 @@ def render_dashboard():
         db.add_risk_record(rr)
 
         if effective_level in ["HIGH RISK", "CRITICAL"]:
-            existing = db.get_alerts(status="ACTIVE", limit=5)
-            if not any(a.zone_id == z.id and a.severity == effective_level for a in existing):
+            # Check ALL active alerts (not just the newest few) to avoid duplicates
+            if not db.has_active_alert(z.id, effective_level):
                 db.add_alert(Alert(
                     zone_id=z.id,
                     severity=effective_level,
@@ -349,7 +359,7 @@ def render_dashboard():
     # KPI Row
     high_count = sum(1 for r in zone_risks if r.risk_level == "HIGH RISK")
     crit_count = sum(1 for r in zone_risks if r.risk_level == "CRITICAL")
-    active_alerts = len(db.get_alerts(status="ACTIVE"))
+    active_alerts = len(db.get_alerts(status="ACTIVE", limit=None))
     avail_guards = len([g for g in guards if g.status == "AVAILABLE"])
 
     k1, k2, k3, k4, k5, k6 = st.columns(6)
@@ -426,9 +436,10 @@ def render_dashboard():
             map_records.append({
                 "Zone ID": z.id,
                 "Zone Name": z.name,
+                "Zone": f"{z.name} ({z.id})",
                 "Capacity": z.capacity,
                 "People Count": p_cnt,
-                "Utilization (%)": round((p_cnt / z.capacity) * 100, 1),
+                "Utilization (%)": round((p_cnt / z.capacity) * 100, 1) if z.capacity > 0 else 0.0,
                 "Risk Score": round(score, 1),
                 "Risk Level": level
             })
@@ -444,11 +455,11 @@ def render_dashboard():
 
         fig = px.bar(
             df_map,
-            x="Zone Name",
+            x="Zone",
             y="Risk Score",
             color="Risk Level",
             color_discrete_map=color_map,
-            hover_data=["People Count", "Capacity", "Utilization (%)"],
+            hover_data=["Zone Name", "People Count", "Capacity", "Utilization (%)"],
             text="Risk Score",
             title="Real-Time Zone Risk Scores"
         )
